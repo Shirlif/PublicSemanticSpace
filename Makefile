@@ -1,4 +1,4 @@
-.PHONY: demo test bench bench-quick bench-phase1 data expert-data train-experts projection prototypes memory phase7 phase8 phase9 phase10 hard-occlusion rd2-mock pretrained-expert public-smoke-wt public-smoke-opengraph public-smoke-daimon tactile-wtmm projection-wtmm t1-instance t1-diagnostics public-space-bank public-space-demo category-pretrain-data category-pretrain-train category-pretrain-projection category-pretrain-prototypes category-pretrain encoder-priority encoder-priority-smoke typed-relations operator-derivation composition-loop active-policy language-head bilevel runtime runtime-phase17 runtime-defaults runtime-encoder runtime-binding runtime-rules runtime-planning runtime-language runtime-audit suite-smoke suite clevr-image tao-frames tao-pss repro-pack repro-fetch reproduce-l2 compat system-scorecard property-l0 seedset-synthetic seedset-validate evidence-check headroom ci-fast all
+.PHONY: demo test bench bench-quick bench-phase1 data expert-data train-experts projection prototypes memory phase7 phase8 phase9 phase10 hard-occlusion rd2-mock pretrained-expert public-smoke-wt public-smoke-opengraph public-smoke-daimon tactile-wtmm projection-wtmm t1-instance t1-diagnostics public-space-bank public-space-demo category-pretrain-data category-pretrain-train category-pretrain-projection category-pretrain-prototypes category-pretrain encoder-priority encoder-priority-smoke typed-relations operator-derivation composition-loop active-policy language-head bilevel runtime runtime-phase17 runtime-defaults runtime-encoder runtime-binding runtime-rules runtime-planning runtime-language runtime-audit suite-smoke suite clevr-image tao-frames tao-pss repro-pack repro-fetch reproduce-l2 compat system-scorecard system-scorecard-ci property-l0 seedset-synthetic seedset-validate evidence-check headroom ci-fast all
 
 demo:
 	python -m pss.demos.semantic_space_demo
@@ -45,6 +45,13 @@ seedset-validate:
 # eval/results/; missing metrics are written as TBD instead of placeholders.
 system-scorecard:
 	python -m pss.eval.system_scorecard --out eval/results/system_scorecard
+
+# L2 CI gate: run the controlled five-dimension probe, then build the
+# scorecard from it.  The scorecard exits non-zero if any dimension has no
+# discriminating metric (override with --allow-non-discriminating).
+system-scorecard-ci:
+	python -m pss.eval.system_probe --seeds 0 1 2 --out eval/results/system_probe
+	python -m pss.eval.system_scorecard --probe eval/results/system_probe --out eval/results/system_scorecard
 
 ci-fast: compat property-l0
 

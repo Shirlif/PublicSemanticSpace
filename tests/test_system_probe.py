@@ -11,6 +11,10 @@ import pytest
 from pss.eval.system_probe import (
     CLAIM_SCOPE,
     FRAMES,
+    OOD_HORIZON,
+    OOD_LAYOUTS,
+    OOD_SOLVABLE_LAYOUTS,
+    OOD_UNSOLVABLE_LAYOUTS,
     PROBE_NAME,
     REPO_ROOT,
     _run_planning,
@@ -27,10 +31,12 @@ EXPECTED_DIMENSIONS = {
         "relation_ood_success",
     ),
     "memory": (
-        "edited_accuracy",
-        "old_accuracy",
-        "forgetting_rate",
-        "rollback_exactness",
+        "edited_accuracy_gap",
+        "old_accuracy_gap",
+        "forgetting_gap",
+        "rollback_gap",
+        "old_fact_query_gap",
+        "fact_retention_gap",
     ),
     "planning": (
         "ood_task_success",
@@ -87,18 +93,31 @@ def test_realistic_and_oracle_arms_are_both_reported(seed0_payload):
     )
 
 
+def test_ood_layout_set_has_solvable_and_unsolvable_cases():
+    assert len(OOD_LAYOUTS) >= 6
+    assert len(OOD_SOLVABLE_LAYOUTS) >= 3
+    assert len(OOD_UNSOLVABLE_LAYOUTS) >= 2
+    assert len(OOD_SOLVABLE_LAYOUTS) + len(OOD_UNSOLVABLE_LAYOUTS) == len(
+        OOD_LAYOUTS
+    )
+    names = [layout["name"] for layout in OOD_LAYOUTS]
+    assert len(set(names)) == len(names)
+
+
 def test_planning_id_ood_and_recovery_are_distinguishable():
     runs = [_run_planning(seed) for seed in (0, 1, 2)]
     id_success = [run["id_task_success"] for run in runs]
     raw_ood = [run["ood_task_success"] for run in runs]
     raw_recovery = [run["recovery_rate"] for run in runs]
     # ID is the easy in-distribution task; raw OOD/recovery vary because the
-    # held-out set contains unsolvable / no-detour layouts.
+    # held-out set mixes solvable, over-horizon and unsolvable layouts.
     assert set(id_success) == {1.0}
     assert len(set(raw_ood)) > 1, raw_ood
     assert len(set(raw_recovery)) > 1, raw_recovery
 
-    # Attribution: solvable-only success and unsolvable detection are separate.
+    # Attribution: horizon-bounded solvable success and unsolvable detection
+    # are separate.  Different seeds get solvable layouts of different
+    # difficulty, so success is not saturated at 1.0.
     solvable_success = [
         run["ood_solvable_success"]
         for run in runs
@@ -109,11 +128,21 @@ def test_planning_id_ood_and_recovery_are_distinguishable():
         for run in runs
         if run["unsolvable_detected"] is not None
     ]
-    assert solvable_success and all(value == 1.0 for value in solvable_success)
+    assert solvable_success and len(set(solvable_success)) > 1, solvable_success
+    assert set(solvable_success) <= {0.0, 1.0}
     assert unsolvable_detected and all(
         value == 1.0 for value in unsolvable_detected
     )
-    assert len(unsolvable_detected) == 2
+    assert len(unsolvable_detected) == 3
+    # Every solvable layout is genuinely connected (ground truth connectivity,
+    # independent of whatever A* returns); the over-horizon one just exceeds
+    # the fixed action budget.
+    assert all(run["ood_solvable_unbounded_success"] == 1.0 for run in runs)
+    assert any(
+        run["ood_solvable_success"] == 0.0
+        and (run["ood_solvable_plan_length"] or 0) > OOD_HORIZON
+        for run in runs
+    )
     # The corridor has no detour, so it is excluded from the adjusted metric.
     detour_values = [
         run["recovery_given_detour"]
@@ -124,6 +153,7 @@ def test_planning_id_ood_and_recovery_are_distinguishable():
     assert sum(run["recovery_detour_available"] for run in runs) == 2
     layouts = {run["ood_layout"] for run in runs}
     assert len(layouts) > 1
+    assert all(run["ood_unsolvable_layout"] for run in runs)
 
 
 def test_conflict_f1_uses_independent_gt_and_can_be_missed():
@@ -191,6 +221,38 @@ def test_no_audit_control_degrades_audit_completeness(seed0_payload):
     basis = seed0_payload["protocol"]["audit_completeness_basis"]
     assert "negative_control" in basis
     assert "seed variance" in basis.lower()
+
+
+def test_no_memory_control_loses_entity_linked_facts(seed0_payload):
+    full = seed0_payload["per_seed"]["0"]["memory"]
+    control = seed0_payload["per_seed"]["0"]["memory_no_memory"]
+    # Full keeps the track through occlusion; no_memory drops it, so facts
+    # attached to the pre-occlusion entity no longer resolve after re-entry.
+    assert full["fact_retention"] == 1.0
+    assert control["fact_retention"] < full["fact_retention"]
+    assert control["edited_accuracy"] < full["edited_accuracy"]
+    assert control["old_accuracy"] < full["old_accuracy"]
+    assert control["bad_fact_removed"] < full["bad_fact_removed"]
+
+    memory = seed0_payload["dimensions"]["memory"]
+    assert memory["fact_retention_gap"]["mean"] > 0.0
+    assert memory["fact_retention_gap"]["discriminating"] is True
+    assert memory["edited_accuracy_gap"]["discriminating"] is True
+    # The gap itself is constant per seed, so the flag comes from the arm
+    # contrast and the entry says so rather than pretending seed variance.
+    assert memory["fact_retention_gap"]["seed_variance"] is False
+    assert memory["fact_retention_gap"]["arms_differ"] is True
+    assert memory["fact_retention_gap"]["discriminating_basis"] == (
+        "negative_control"
+    )
+
+    assert "no_memory" in seed0_payload["protocol"]["negative_controls"]
+    negative = seed0_payload["negative_controls"]["no_memory"]
+    assert negative["memory"]["fact_retention"]["mean"] < 1.0
+    assert negative["delta_vs_full"]["fact_retention"] > 0.0
+    assert negative["paired_gap_names"]["fact_retention"] == (
+        "fact_retention_gap"
+    )
 
 
 def test_probe_does_not_import_frozen_eval_metrics():

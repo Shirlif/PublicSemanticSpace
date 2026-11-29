@@ -11,6 +11,7 @@ from pss.eval.system_scorecard import (
     REPO_ROOT,
     build_scorecard,
     build_scorecard_from_probe,
+    dimensions_without_discriminating,
     main,
     render_markdown,
     write_scorecard,
@@ -204,11 +205,27 @@ def test_probe_planning_uses_solvable_adjusted_values(probe_dir):
     assert notes["ood_raw_success"] == pytest.approx(
         probe["dimensions"]["planning"]["ood_task_success"]["mean"]
     )
-    assert notes["ood_solvable_n"] == 1
-    assert notes["ood_total_n"] == 3  # three seeds, one solvable OOD layout
+    # One solvable and one unsolvable OOD layout per seed.
+    assert notes["ood_solvable_n"] == 3
+    assert notes["ood_unsolvable_n"] == 3
+    assert notes["ood_total_n"] == 3  # one solvable case per seed
+    assert (
+        notes["ood_solvable_n"] + notes["ood_unsolvable_n"]
+        == 2 * notes["ood_total_n"]
+    )
     markdown = render_markdown(payload)
     assert "raw success incl. unsolvable layouts" in markdown
     assert "unsolvable_detected" in markdown
+
+
+def test_probe_every_dimension_has_a_discriminating_metric(probe_dir):
+    payload, _ = build_scorecard_from_probe(probe_dir)
+    for dim in DIMENSIONS:
+        flags = [
+            metric["discriminating"] for metric in payload["dimensions"][dim]
+        ]
+        assert any(flag is True for flag in flags), dim
+    assert dimensions_without_discriminating(payload) == []
 
 
 def test_probe_scorecard_passes_through_discriminating(probe_dir):
@@ -290,3 +307,35 @@ def test_probe_scorecard_marks_missing_metric_tbd(tmp_path):
 def test_probe_scorecard_fails_loudly_when_probe_missing(tmp_path):
     with pytest.raises(FileNotFoundError):
         build_scorecard_from_probe(tmp_path / "absent")
+
+
+def test_cli_fails_when_a_dimension_has_no_discriminating_metric(
+    tmp_path, probe_dir, capsys
+):
+    probe = json.loads((probe_dir / "probe.json").read_text(encoding="utf-8"))
+    target = "planning"
+    for entry in probe["dimensions"][target].values():
+        if isinstance(entry, dict) and "discriminating" in entry:
+            entry["discriminating"] = False
+    bad = tmp_path / "bad_probe"
+    bad.mkdir()
+    (bad / "probe.json").write_text(
+        json.dumps(probe), encoding="utf-8"
+    )
+
+    code = main(["--probe", str(bad), "--out", str(tmp_path / "bad_out")])
+    printed = capsys.readouterr().out
+    assert code != 0
+    assert f"non-discriminating dimension: {target}" in printed
+    assert "allow-non-discriminating" in printed
+
+    allowed = main(
+        [
+            "--probe",
+            str(bad),
+            "--out",
+            str(tmp_path / "allowed_out"),
+            "--allow-non-discriminating",
+        ]
+    )
+    assert allowed == 0
