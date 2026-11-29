@@ -10,7 +10,9 @@ original projection is the fallback. CLIP/VLM require weights that are not in
 the local cache; the service records that rather than pretending.
 
 A missing encoder/projection/metrics artifact raises ``FileNotFoundError`` by
-default; the message names the absolute path and the fallback.  Set
+default; the message names the absolute path and the fallback.  An artifact
+that exists but cannot be parsed (``torch.load``/``json`` error) raises
+``RuntimeError`` with the path and original exception.  Set
 ``PSS_ALLOW_FALLBACK=1`` (or ``PerceptionConfig(allow_fallback=True)``) to
 restore the previous silent fallback to SmallCNN + the original projection.
 """
@@ -134,7 +136,18 @@ class PerceptionService:
         """Explicit config or ``PSS_ALLOW_FALLBACK=1`` enables fallback."""
         return bool(self.config.allow_fallback) or _env_allows_fallback()
 
+    def _corrupt_error(self, path, exc: Exception) -> RuntimeError:
+        """``RuntimeError`` for an artifact that exists but cannot be parsed."""
+        return RuntimeError(
+            f"corrupt perception artifact: {Path(path).resolve()} could not be "
+            f"loaded ({type(exc).__name__}: {exc}); set {FALLBACK_ENV}=1 to "
+            "allow the silent fallback"
+        )
+
     def _load(self) -> None:
+        projection = self.config.projection_dir
+        projection_weights = Path(projection, "vision.pt")
+        artifact_phase = False
         try:
             vision = self._build(
                 "vision",
@@ -154,8 +167,6 @@ class PerceptionService:
                     device=self.device,
                 ),
             )
-            projection = self.config.projection_dir
-            projection_weights = Path(projection, "vision.pt")
             if not projection_weights.exists():
                 raise FileNotFoundError(
                     f"required perception artifact not found: "
@@ -163,6 +174,7 @@ class PerceptionService:
                     f"(fallback: {BASE_PROJECTION}; set {FALLBACK_ENV}=1 "
                     f"to allow the silent fallback)"
                 )
+            artifact_phase = True
             self.models = load_perception_models(
                 BASE_EXPERTS,
                 projection,
@@ -173,7 +185,17 @@ class PerceptionService:
             self.models.weights = self._load_weights(projection)
         except Exception as exc:
             if not self._allow_fallback():
-                raise
+                if isinstance(exc, FileNotFoundError):
+                    # Missing-artifact behavior is unchanged.
+                    raise
+                if str(exc).startswith("corrupt perception artifact:"):
+                    # Already names the exact corrupt file (e.g. metrics.json).
+                    raise
+                if not artifact_phase:
+                    # Encoder construction / admission errors are not
+                    # artifact corruption; let the caller see them as-is.
+                    raise
+                raise self._corrupt_error(projection_weights, exc) from exc
             warnings.warn(
                 f"perception: {type(exc).__name__}: {exc}; falling back to "
                 f"{BASE_EXPERTS} + {BASE_PROJECTION} because "
@@ -219,21 +241,30 @@ class PerceptionService:
             found = True
             try:
                 metrics = json.loads(path.read_text(encoding="utf-8"))
-            except Exception:
+                tuned = metrics.get("weights")
+                single = metrics.get("single_modality") or {}
+                reliability = {
+                    modality: float(scores["test_acc"])
+                    for modality, scores in single.items()
+                    if isinstance(scores, dict) and scores.get("test_acc") is not None
+                }
+            except Exception as exc:
+                if not self._allow_fallback():
+                    raise self._corrupt_error(path, exc) from exc
+                warnings.warn(
+                    f"perception: {path.resolve()} exists but could not be "
+                    f"parsed ({type(exc).__name__}: {exc}); ignoring reliability "
+                    f"weights because {FALLBACK_ENV}=1/allow_fallback=True",
+                    RuntimeWarning,
+                    stacklevel=3,
+                )
                 continue
-            tuned = metrics.get("weights")
-            single = metrics.get("single_modality") or {}
-            reliability = {
-                modality: float(scores["test_acc"])
-                for modality, scores in single.items()
-                if isinstance(scores, dict) and scores.get("test_acc") is not None
-            }
             if tuned:
                 return dict(tuned)
             if reliability:
                 return reliability
         if found:
-            # An existing-but-unreadable artifact keeps the old behavior.
+            # An existing artifact with no usable weights keeps the old result.
             return None
         if not self._allow_fallback():
             raise FileNotFoundError(

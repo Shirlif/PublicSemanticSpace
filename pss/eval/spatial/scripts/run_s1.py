@@ -190,4 +190,7 @@ def _few_shot(items, per_family=1):
 
 
 if __name__ == "__main__":
+    from pss.eval.manifest import auto_manifest
+
+    auto_manifest()
     raise SystemExit(main())

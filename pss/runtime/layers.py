@@ -12,11 +12,12 @@ These are the two lower layers of the PSS cognitive runtime:
 
 Defaults are learned when the corresponding checkpoint exists.  A missing
 checkpoint is an error: the loader raises ``FileNotFoundError`` naming the
-absolute path and the fallback it would otherwise take.  Set
-``PSS_ALLOW_FALLBACK=1`` to restore the old silent fallback (confidence
-top-k, write-all, symbolic-only relations) for that run.  Learned and
-fallback behavior is recorded in ``components()`` so the runtime can report
-which path is active.
+absolute path and the fallback it would otherwise take.  A checkpoint that
+exists but cannot be parsed raises ``RuntimeError`` (path + original
+exception) by default.  Set ``PSS_ALLOW_FALLBACK=1`` to restore the old silent
+fallback (confidence top-k, write-all, symbolic-only relations) for that run.
+Learned and fallback behavior is recorded in ``components()`` so the runtime
+can report which path is active.
 """
 
 from __future__ import annotations
@@ -79,6 +80,29 @@ def _require_artifact(path: Path, *, fallback: str) -> bool:
     )
 
 
+def _corrupt_artifact(path: Path, exc: Exception, *, fallback: str) -> None:
+    """Handle an artifact that exists but cannot be parsed.
+
+    Default: ``RuntimeError`` naming the absolute path, the original exception
+    and the opt-in fallback.  ``PSS_ALLOW_FALLBACK=1`` instead warns and lets
+    the caller select the legacy fallback (the previous silent behavior).
+    """
+    if allow_fallback():
+        warnings.warn(
+            f"{path.resolve()} exists but could not be loaded "
+            f"({type(exc).__name__}: {exc}); falling back to {fallback} "
+            f"because {FALLBACK_ENV}=1",
+            RuntimeWarning,
+            stacklevel=3,
+        )
+        return
+    raise RuntimeError(
+        f"corrupt runtime artifact: {path.resolve()} could not be loaded "
+        f"({type(exc).__name__}: {exc}); fallback: {fallback}; set "
+        f"{FALLBACK_ENV}=1 to allow the silent fallback"
+    ) from exc
+
+
 def _load_relation_head():
     if not _require_artifact(RELATION_CKPT, fallback="symbolic relations only"):
         return None
@@ -86,7 +110,10 @@ def _load_relation_head():
         from pss.memory.typed_relations import load_relation_head
 
         return load_relation_head(RELATION_CKPT)
-    except Exception:
+    except Exception as exc:
+        _corrupt_artifact(
+            RELATION_CKPT, exc, fallback="symbolic relations only"
+        )
         return None
 
 
@@ -103,7 +130,10 @@ def _load_active_policy():
         policy.load_state_dict(payload["state_dict"])
         policy.eval()
         return policy
-    except Exception:
+    except Exception as exc:
+        _corrupt_artifact(
+            ACTIVE_CKPT, exc, fallback="confidence top-k active set"
+        )
         return None
 
 
@@ -132,7 +162,10 @@ def _load_relation_rules():
             version=int(payload.get("version", 1)),
             source=str(payload.get("source", "learned")),
         )
-    except Exception:
+    except Exception as exc:
+        _corrupt_artifact(
+            RULES_CKPT, exc, fallback="hand-written RelationRuleSet defaults"
+        )
         return _hand_written_rules()
 
 
@@ -149,7 +182,8 @@ def _load_write_policy():
         policy.load_state_dict(payload["state_dict"])
         policy.eval()
         return policy
-    except Exception:
+    except Exception as exc:
+        _corrupt_artifact(WRITE_CKPT, exc, fallback="write-all facts")
         return None
 
 

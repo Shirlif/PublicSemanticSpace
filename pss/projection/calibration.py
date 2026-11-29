@@ -23,6 +23,7 @@ import numpy as np
 from scipy.optimize import minimize_scalar
 
 from pss.contracts.schema import SPACE_VERSION
+from pss.metrics.reference_impl import deprecated as _deprecated
 
 
 @dataclass
@@ -282,6 +283,7 @@ def calibrated_scores(
     noisy modality's score scale is comparable with a clean one. The result is
     an unbounded score vector suitable for open-set ranking.
     """
+    _deprecated("fusion", "routing", "pss.projection.calibration:calibrated_scores")
     fused = None
     total_weight = 0.0
     for modality, calib in calibration.items():

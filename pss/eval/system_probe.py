@@ -9,9 +9,14 @@ confidences) and measures all five architecture dimensions on it:
 1. entity persistence   -- ``pss.metrics.entity`` over a gt/pred trace
 2. relation composition -- probe-local exact geometry for GT, the runtime's
                            ``state.relations`` for predictions
-3. memory editability   -- fact edit / old-fact query / bad write + rollback
-                           inside one runtime session
-4. plan executability   -- ``world_model`` operators on A* (ID and OOD), plus
+3. memory editability   -- facts attached to the entity that carried an object
+                           before occlusion, then edit / old-fact query / bad
+                           write + rollback after re-entry; the same procedure
+                           runs under ``full`` and the ``no_memory`` ablation
+                           and the reported values are the paired gaps
+4. plan executability   -- ``world_model`` operators on A* (ID and an OOD suite
+                           of >=3 solvable + >=2 unsolvable layouts; solvability
+                           is ground-truth connectivity, not the planner), plus
                            one injected execution failure and a replan
 5. trust / audit        -- ``UncertaintyService`` decisions, conflict F1 and
                            audit completeness
@@ -113,30 +118,62 @@ GRID_EDGES = (
 PLAN_START = "r0"
 PLAN_GOAL = "r8"
 
-# Held-out OOD layouts.  The second and third are deliberately unsolvable for
-# this operator set, so OOD task success is not saturated at 1.0.  The first
-# still forces a detour; whether it also invalidates the ID plan is recorded
-# separately (``ood_copy_id_plan_valid``).
-OOD_LAYOUTS = (
+# Held-out OOD layouts.  Every seed evaluates one solvable and one unsolvable
+# layout, so both ``ood_solvable_success`` and ``unsolvable_detected`` always
+# have a case.  Solvability is *not* read off the planner: it is a
+# ground-truth connectivity property of the layout (obstacles + edges), checked
+# with ``_reachable`` below.  The solvable layouts differ in shortest-path
+# length, and success is scored against a fixed action horizon, so the metric
+# takes both values across seeds instead of being saturated at 1.0.
+OOD_HORIZON = 5
+
+OOD_SOLVABLE_LAYOUTS = (
     {
         "name": "detour_r4",
         "obstacles": frozenset({"r4"}),
+        # Shortest path r0-r1-r2-r5-r8 (4 actions) -> within the horizon.
         "edges": GRID_EDGES,
-        "solvable": True,
     },
+    {
+        "name": "wall_r2_r5",
+        "obstacles": frozenset({"r2", "r5"}),
+        # Shortest path r0-r1-r4-r7-r8 (4 actions) -> within the horizon.
+        "edges": GRID_EDGES,
+    },
+    {
+        "name": "corridor_long",
+        "obstacles": frozenset(),
+        # Only route r0-r3-r4-r1-r2-r5-r8 (6 actions) -> beyond the horizon.
+        "edges": (
+            ("r0", "r3"),
+            ("r3", "r4"),
+            ("r4", "r1"),
+            ("r1", "r2"),
+            ("r2", "r5"),
+            ("r5", "r8"),
+        ),
+    },
+)
+
+OOD_UNSOLVABLE_LAYOUTS = (
     {
         "name": "isolate_start",
         "obstacles": frozenset({"r1", "r3"}),
         "edges": GRID_EDGES,
-        "solvable": False,
     },
     {
         "name": "top_wall",
         "obstacles": frozenset({"r3", "r4", "r5"}),
         "edges": GRID_EDGES,
-        "solvable": False,
+    },
+    {
+        "name": "cut_goal",
+        "obstacles": frozenset({"r5", "r7"}),
+        "edges": GRID_EDGES,
     },
 )
+
+OOD_LAYOUTS = OOD_SOLVABLE_LAYOUTS + OOD_UNSOLVABLE_LAYOUTS
 
 # Small held-out set of execution environments for the recovery check.  The
 # corridor has no alternate route, so blocking the failed move's destination
@@ -380,6 +417,30 @@ def _relation_summary(
     }
 
 
+def _active_track_by_gt(
+    runtime: Any, votes: dict[str, dict[str, int]]
+) -> dict[str, str]:
+    """Map GT id -> the runtime track id currently active for it.
+
+    Uses the scene-graph track status (``active``, i.e. observed or re-identified
+    this frame) and the probe's cumulative track->GT vote, never the entity
+    layer's capacity-limited "active set".
+    """
+    graph = getattr(runtime.entities, "graph", None)
+    if graph is None:
+        return {}
+    mapping: dict[str, str] = {}
+    for track in graph.tracks.values():
+        if track.status != "active":
+            continue
+        counts = votes.get(track.id)
+        if not counts:
+            continue
+        gt_id = max(counts.items(), key=lambda item: item[1])[0]
+        mapping.setdefault(gt_id, track.id)
+    return mapping
+
+
 def _run_scene(
     seed: int, variant: str, placement: str, tier: str = "real"
 ) -> tuple[dict[str, Any], Any, dict[str, Any]]:
@@ -392,6 +453,10 @@ def _run_scene(
     gt_rows: list[dict[str, Any]] = []
     track_votes: dict[str, dict[str, int]] = {}
     frame_pairs: list[tuple[int, set[tuple], set[tuple]]] = []
+    memory_context: dict[str, dict[str, str]] = {
+        "pre_entity_by_gt": {},
+        "post_entity_by_gt": {},
+    }
 
     for frame in range(FRAMES):
         observations = _observations(scene, frame, rng)
@@ -406,6 +471,15 @@ def _run_scene(
                 votes[gt_id] = votes.get(gt_id, 0) + 1
         for gt_id in scene["ids"]:
             gt_rows.append({"frame": frame, "instance_id": gt_id})
+
+        if frame == OCCLUSION_START - 1:
+            memory_context["pre_entity_by_gt"] = _active_track_by_gt(
+                runtime, track_votes
+            )
+        elif frame == OCCLUSION_END + 1:
+            memory_context["post_entity_by_gt"] = _active_track_by_gt(
+                runtime, track_votes
+            )
 
         if variant == "full":
             track_to_gt = {
@@ -462,6 +536,7 @@ def _run_scene(
         "entity": entity,
         "relation": relation,
         "frame_pairs": frame_pairs,
+        "memory_context": memory_context,
     }, runtime, scene
 
 
@@ -543,46 +618,79 @@ def _relation_arm(
 # ── dimension 2: memory editability ─────────────────────────────────────────
 
 
-def _run_memory(runtime, scene: dict[str, Any], seed: int) -> dict[str, float]:
-    del seed
-    ids = list(scene["ids"])
-    initial = {gid: f"slot_{i}" for i, gid in enumerate(ids)}
-    source = "probe_memory"
+def _run_memory(
+    runtime, scene: dict[str, Any], memory_context: dict[str, dict[str, str]]
+) -> dict[str, float]:
+    """Edit / old-fact / bad-write / rollback probe keyed to runtime entities.
 
-    for gid in ids:
-        runtime.assert_fact(gid, "location", initial[gid], source=source)
+    Facts are attached to the *runtime entity* that carried each object before
+    occlusion, and the post-occlusion checks look them up on the entity that
+    carries the same object afterwards.  Under the ``no_memory`` ablation the
+    occluded tracks are dropped and re-created with fresh ids, so facts
+    asserted before occlusion no longer resolve on the reappearing entity.  The
+    same procedure is therefore run for both arms and the gaps are reported.
+    """
+    ids = list(scene["ids"])
+    pre = dict(memory_context.get("pre_entity_by_gt") or {})
+    post = dict(memory_context.get("post_entity_by_gt") or {})
+    gids = [gid for gid in ids if gid in pre and gid in post]
+    source = "probe_memory"
+    initial = {gid: f"slot_{i}" for i, gid in enumerate(ids)}
+
+    # Facts written before occlusion live on the pre-occlusion entity.
+    for gid in gids:
+        runtime.assert_fact(pre[gid], "location", initial[gid], source=source)
     old_version = int(runtime.state.version)
 
-    # Query an old fact before editing it.
-    old_value_before = runtime.state.get_fact(ids[0], "location")
-    old_value_before = None if old_value_before is None else old_value_before.value
+    def fact_value(entity_id: str):
+        fact = runtime.state.get_fact(entity_id, "location")
+        return None if fact is None else fact.value
 
-    edited_id = ids[0]
+    # Does the pre-occlusion fact still resolve on the entity that carries the
+    # object after occlusion?
+    retained = sum(
+        1 for gid in gids if fact_value(post[gid]) == initial[gid]
+    )
+    fact_retention = retained / float(len(gids)) if gids else 0.0
+
+    edited_gid = gids[0]
+    edited_entity = post[edited_gid]
+    old_value_before = fact_value(pre[edited_gid])
+    existing_before_edit = fact_value(edited_entity) is not None
+
     edited_value = "slot_edited"
-    runtime.assert_fact(edited_id, "location", edited_value, source=source)
+    runtime.assert_fact(edited_entity, "location", edited_value, source=source)
     edited_version = int(runtime.state.version)
-    resolved_edit = runtime.state.get_fact(edited_id, "location")
-    edited_ok = resolved_edit is not None and resolved_edit.value == edited_value
+    resolved_edit = runtime.state.get_fact(edited_entity, "location")
+    # A successful edit must overwrite a fact that memory retained; creating a
+    # brand-new key from nothing is not an edit of remembered state.
+    edited_ok = (
+        existing_before_edit
+        and resolved_edit is not None
+        and resolved_edit.value == edited_value
+    )
 
     # Old facts of the untouched entities must survive the edit.
+    untouched = [gid for gid in gids if gid != edited_gid]
     untouched_ok = 0
-    for gid in ids[1:]:
-        fact = runtime.state.get_fact(gid, "location")
-        untouched_ok += int(fact is not None and fact.value == initial[gid])
-    old_accuracy = untouched_ok / float(len(ids) - 1)
+    for gid in untouched:
+        untouched_ok += int(fact_value(post[gid]) == initial[gid])
+    old_accuracy = untouched_ok / float(len(untouched)) if untouched else 0.0
 
     # The pre-edit value of the edited entity must still be queryable in the
     # temporal history (the "query an old fact" step).
     history = runtime.state.fact_at(old_version)
-    old_fact_query_ok = 1.0 if (edited_id, "location", old_value_before) in history else 0.0
+    old_fact_query_ok = (
+        1.0
+        if (pre[edited_gid], "location", old_value_before) in history
+        else 0.0
+    )
 
     # Write a bad fact, then roll back to the post-edit version.
     expected_after_rollback = set(runtime.state.fact_set())
-    runtime.assert_fact(ids[1], "location", "bad_value", source=source)
-    bad_applied = (
-        runtime.state.get_fact(ids[1], "location") is not None
-        and runtime.state.get_fact(ids[1], "location").value == "bad_value"
-    )
+    bad_entity = post[gids[1]] if len(gids) > 1 else edited_entity
+    runtime.assert_fact(bad_entity, "location", "bad_value", source=source)
+    bad_applied = fact_value(bad_entity) == "bad_value"
     runtime.rollback(edited_version)
     rolled_back = set(runtime.state.fact_set())
     if rolled_back == expected_after_rollback:
@@ -594,12 +702,11 @@ def _run_memory(runtime, scene: dict[str, Any], seed: int) -> dict[str, float]:
             if union
             else 0.0
         )
-    bad_removed = (
-        runtime.state.get_fact(ids[1], "location") is not None
-        and runtime.state.get_fact(ids[1], "location").value == initial[ids[1]]
-    )
+    bad_entity_initial = initial[gids[1]] if len(gids) > 1 else initial[edited_gid]
+    bad_removed = fact_value(bad_entity) == bad_entity_initial
 
     return {
+        "fact_retention": float(fact_retention),
         "edited_accuracy": 1.0 if edited_ok else 0.0,
         "old_accuracy": float(old_accuracy),
         "forgetting_rate": 1.0 - float(old_accuracy),
@@ -693,24 +800,59 @@ def _run_planning(seed: int) -> dict[str, Any]:
     id_result = AStarPlanner(id_library).plan(initial, goal)
     id_success = 1.0 if id_result.success else 0.0
 
-    # OOD: held-out obstacle layouts, including unsolvable ones.  The
-    # solvability label is a ground-truth property of the layout, not something
-    # inferred from the planner's return value.
-    ood_layout = OOD_LAYOUTS[seed % len(OOD_LAYOUTS)]
-    layout_solvable = bool(ood_layout["solvable"])
+    # OOD: each seed gets one solvable and one unsolvable held-out layout.  The
+    # solvable/unsolvable label is ground-truth connectivity (``_reachable``),
+    # never the planner's return value.  Success on a solvable layout is scored
+    # against a fixed action horizon, so layouts of different difficulty make
+    # the metric take both values across seeds; the unbounded A* result is kept
+    # alongside it so the horizon cut is visible.
+    solvable_layout = OOD_SOLVABLE_LAYOUTS[seed % len(OOD_SOLVABLE_LAYOUTS)]
+    unsolvable_layout = OOD_UNSOLVABLE_LAYOUTS[
+        seed % len(OOD_UNSOLVABLE_LAYOUTS)
+    ]
+    ood_solvable_reach = _reachable(
+        solvable_layout["edges"],
+        solvable_layout["obstacles"],
+        PLAN_START,
+        PLAN_GOAL,
+    )
+    ood_unsolvable_reach = _reachable(
+        unsolvable_layout["edges"],
+        unsolvable_layout["obstacles"],
+        PLAN_START,
+        PLAN_GOAL,
+    )
     ood_library, ood_moves = _grid_library(
-        ood_layout["obstacles"], ood_layout["edges"]
+        solvable_layout["obstacles"], solvable_layout["edges"]
     )
     ood_result = AStarPlanner(ood_library).plan(initial, goal)
-    ood_success = 1.0 if ood_result.success else 0.0
-    if layout_solvable:
-        ood_solvable_success: float | None = ood_success
-        unsolvable_detected: float | None = None
-    else:
-        ood_solvable_success = None
+    unsolvable_library, _ = _grid_library(
+        unsolvable_layout["obstacles"], unsolvable_layout["edges"]
+    )
+    unsolvable_result = AStarPlanner(unsolvable_library).plan(initial, goal)
+
+    ood_solvable_success: float | None = None
+    ood_solvable_unbounded_success: float | None = None
+    if ood_solvable_reach:
+        ood_solvable_unbounded_success = 1.0 if ood_result.success else 0.0
+        ood_solvable_success = (
+            1.0
+            if ood_result.success and len(ood_result.actions) <= OOD_HORIZON
+            else 0.0
+        )
+    unsolvable_detected: float | None = None
+    if not ood_unsolvable_reach:
         # Correct behaviour on an unsolvable layout is "no plan"; a hard plan
         # is a detection failure.
-        unsolvable_detected = 0.0 if ood_result.success else 1.0
+        unsolvable_detected = 0.0 if unsolvable_result.success else 1.0
+    correct_outcomes = [
+        value
+        for value in (ood_solvable_success, unsolvable_detected)
+        if value is not None
+    ]
+    ood_success = (
+        float(np.mean(correct_outcomes)) if correct_outcomes else 0.0
+    )
     id_plan_copies = _replay_reaches(
         id_result.actions, ood_moves, PLAN_START, PLAN_GOAL
     )
@@ -774,11 +916,16 @@ def _run_planning(seed: int) -> dict[str, Any]:
 
     return {
         "id_task_success": id_success,
-        "ood_task_success": ood_success,
-        "ood_solvable": 1.0 if layout_solvable else 0.0,
+        "ood_task_success": float(ood_success),
+        "ood_solvable": 1.0 if ood_solvable_reach else 0.0,
         "ood_solvable_success": ood_solvable_success,
-        "ood_unsolvable": 0.0 if layout_solvable else 1.0,
+        "ood_solvable_unbounded_success": ood_solvable_unbounded_success,
+        "ood_solvable_plan_length": (
+            float(len(ood_result.actions)) if ood_result.success else None
+        ),
+        "ood_unsolvable": 1.0 if not ood_unsolvable_reach else 0.0,
         "unsolvable_detected": unsolvable_detected,
+        "ood_horizon": float(OOD_HORIZON),
         "recovery_rate": float(recovery),
         "recovery_detour_available": 1.0 if detour_available else 0.0,
         "recovery_given_detour": recovery_given_detour,
@@ -789,7 +936,8 @@ def _run_planning(seed: int) -> dict[str, Any]:
         "ood_recomposition_required": 0.0 if id_plan_copies else 1.0,
         "execution_failure_injected": 1.0 if recovery_plan.success else 0.0,
         "n_id_actions": float(len(id_result.actions)),
-        "ood_layout": str(ood_layout["name"]),
+        "ood_layout": str(solvable_layout["name"]),
+        "ood_unsolvable_layout": str(unsolvable_layout["name"]),
         "recovery_layout": str(recovery_layout["name"]),
     }
 
@@ -974,6 +1122,73 @@ def _agg(
     }
 
 
+def _paired_gap_agg(
+    full_records: list[dict[str, Any]],
+    control_records: list[dict[str, Any]],
+    key: str,
+    unit: str,
+    result: str,
+    code: str,
+    *,
+    negative_control: str = "no_memory",
+) -> dict[str, Any]:
+    """Aggregate the per-seed gap ``full[key] - control[key]``.
+
+    ``discriminating`` is true when the gap varies across seeds *or* when the
+    two arms differ on any seed (``discriminating_basis == 'negative_control'``,
+    the same convention as audit completeness).  The per-seed ``per_seed``
+    values are the gaps themselves; the raw arm means are kept so a reader can
+    tell a real ablation effect from a saturated one.
+    """
+    full_values = _values(full_records, key)
+    control_values = _values(control_records, key)
+    size = min(len(full_values), len(control_values))
+    gaps = [
+        float(full_values[i]) - float(control_values[i]) for i in range(size)
+    ]
+    arm_deltas = [round(float(full_values[i]) - float(control_values[i]), 12)
+                  for i in range(size)]
+    seed_variance = len(set(round(gap, 12) for gap in gaps)) > 1
+    arms_differ = len(set(arm_deltas)) > 1 or any(
+        abs(gap) > 1e-12 for gap in gaps
+    )
+    discriminating = seed_variance or arms_differ
+    if seed_variance:
+        basis = "seeds"
+    elif arms_differ:
+        basis = "negative_control"
+    else:
+        basis = None
+    if not discriminating:
+        reason = (
+            f"full and {negative_control} agree on every seed (gap=0); the "
+            "ablation does not exercise this memory operation"
+        )
+    else:
+        reason = None
+    return {
+        "mean": float(np.mean(gaps)) if gaps else None,
+        "std": float(np.std(gaps)) if gaps else None,
+        "n": len(gaps),
+        "unit": unit,
+        "per_seed": gaps,
+        "paired_full_mean": (
+            float(np.mean(full_values)) if full_values else None
+        ),
+        "paired_control_mean": (
+            float(np.mean(control_values)) if control_values else None
+        ),
+        "paired_full_per_seed": full_values,
+        "paired_control_per_seed": control_values,
+        "seed_variance": seed_variance,
+        "arms_differ": arms_differ,
+        "discriminating": discriminating,
+        "discriminating_basis": basis,
+        "non_discriminating_reason": reason,
+        "source": {"result": result, "code": code},
+    }
+
+
 def _count_entry(
     records: list[dict[str, Any]],
     key: str,
@@ -1051,16 +1266,38 @@ def _protocol(seeds: list[int]) -> dict[str, Any]:
             "negative_control: full=1 vs no_audit=0; per-seed values are "
             "constant, so this is NOT seed variance"
         ),
+        "memory_basis": (
+            "memory metrics are per-seed paired gaps full minus no_memory; "
+            "the no_memory ablation drops unobserved tracks, so facts "
+            "attached to an entity that is occluded and re-created no longer "
+            "resolve.  A gap is discriminating when it varies across seeds or "
+            "when the two arms differ (constant across seeds is reported as "
+            "seed_variance=false)"
+        ),
         "planning_ood": {
             "layouts": [layout["name"] for layout in OOD_LAYOUTS],
-            "solvable_labels": {
-                layout["name"]: bool(layout["solvable"])
-                for layout in OOD_LAYOUTS
-            },
+            "solvable_layouts": [
+                layout["name"] for layout in OOD_SOLVABLE_LAYOUTS
+            ],
+            "unsolvable_layouts": [
+                layout["name"] for layout in OOD_UNSOLVABLE_LAYOUTS
+            ],
+            "solvability_check": (
+                "ground-truth BFS connectivity over the layout's edges and "
+                "obstacles (_reachable); independent of A*"
+            ),
+            "per_seed_selection": (
+                "each seed evaluates OOD_SOLVABLE_LAYOUTS[seed % n] and "
+                "OOD_UNSOLVABLE_LAYOUTS[seed % n], so both metrics always "
+                "have a case"
+            ),
+            "horizon": OOD_HORIZON,
             "success_definition": (
-                "ood_solvable_success counts only solvable layouts; "
-                "unsolvable layouts are scored separately by "
-                "unsolvable_detected"
+                "ood_solvable_success counts only connectivity-solvable "
+                "layouts and requires a plan of at most horizon actions; the "
+                "unbounded A* result is reported separately as "
+                "ood_solvable_unbounded_success; unsolvable layouts are "
+                "scored separately by unsolvable_detected"
             ),
         },
         "planning_recovery": {
@@ -1076,7 +1313,7 @@ def _protocol(seeds: list[int]) -> dict[str, Any]:
             "front/behind pairs are labelled conflicts but are not checked by "
             "UncertaintyService, so recall can be below 1"
         ),
-        "negative_controls": ["no_entity", "no_audit"],
+        "negative_controls": ["no_entity", "no_audit", "no_memory"],
         "frozen": {
             "paths_not_modified": list(FROZEN_PATHS),
             "read_only_metric_modules": list(READ_ONLY_METRICS),
@@ -1103,6 +1340,9 @@ def run_probe(seeds: Iterable[int] | None = None) -> dict[str, Any]:
             seed, "full", "id", tier="oracle"
         )
         no_entity, _, _ = _run_scene(seed, "no_entity", "id", tier="real")
+        no_memory, no_memory_runtime, no_memory_scene = _run_scene(
+            seed, "no_memory", "id", tier="real"
+        )
         ood, _, _ = _run_scene(seed, "full", "ood", tier="real")
         ood_oracle_tracker, _, _ = _run_scene(
             seed, "full", "ood", tier="oracle"
@@ -1110,7 +1350,12 @@ def run_probe(seeds: Iterable[int] | None = None) -> dict[str, Any]:
         identity_entity = _identity_oracle_entity(full_scene)
         identity_relation = _identity_oracle_relation(full["frame_pairs"])
         identity_ood = _identity_oracle_relation(ood["frame_pairs"])
-        memory = _run_memory(full_runtime, full_scene, seed)
+        memory = _run_memory(
+            full_runtime, full_scene, full["memory_context"]
+        )
+        memory_no_memory = _run_memory(
+            no_memory_runtime, no_memory_scene, no_memory["memory_context"]
+        )
         planning = _run_planning(seed)
         trust = _run_trust(seed)
         trust_no_audit = {"audit_completeness": _audit_completeness("no_audit")}
@@ -1128,6 +1373,7 @@ def run_probe(seeds: Iterable[int] | None = None) -> dict[str, Any]:
                 oracle_tracker["relation"], ood_oracle_tracker["relation"]
             ),
             "memory": memory,
+            "memory_no_memory": memory_no_memory,
             "planning": planning,
             "trust": trust,
             "trust_no_audit": trust_no_audit,
@@ -1145,6 +1391,7 @@ def run_probe(seeds: Iterable[int] | None = None) -> dict[str, Any]:
         record["relation_oracle_tracker"] for record in records
     ]
     memory_records = [record["memory"] for record in records]
+    memory_no_memory_records = [record["memory_no_memory"] for record in records]
     planning_records = [record["planning"] for record in records]
     trust_records = [record["trust"] for record in records]
 
@@ -1169,6 +1416,16 @@ def run_probe(seeds: Iterable[int] | None = None) -> dict[str, Any]:
     audit_control_values = _values(
         [record["trust_no_audit"] for record in records], "audit_completeness"
     )
+
+    def memory_gap(key: str, name: str) -> dict[str, Any]:
+        return _paired_gap_agg(
+            memory_records,
+            memory_no_memory_records,
+            key,
+            "fraction",
+            f"probe.json#dimensions/memory/{name}",
+            "pss/eval/system_probe.py:_run_memory(full vs no_memory)",
+        )
 
     dimensions = {
         "entity": {
@@ -1262,40 +1519,21 @@ def run_probe(seeds: Iterable[int] | None = None) -> dict[str, Any]:
             ),
         },
         "memory": {
-            "edited_accuracy": _agg(
-                memory_records,
-                "edited_accuracy",
-                "fraction",
-                "probe.json#dimensions/memory/edited_accuracy",
-                "pss/eval/system_probe.py:_run_memory",
+            "edited_accuracy_gap": memory_gap(
+                "edited_accuracy", "edited_accuracy_gap"
             ),
-            "old_accuracy": _agg(
-                memory_records,
-                "old_accuracy",
-                "fraction",
-                "probe.json#dimensions/memory/old_accuracy",
-                "pss/eval/system_probe.py:_run_memory",
+            "old_accuracy_gap": memory_gap(
+                "old_accuracy", "old_accuracy_gap"
             ),
-            "forgetting_rate": _agg(
-                memory_records,
-                "forgetting_rate",
-                "fraction",
-                "probe.json#dimensions/memory/forgetting_rate",
-                "pss/eval/system_probe.py:_run_memory",
+            "forgetting_gap": memory_gap("forgetting_rate", "forgetting_gap"),
+            "rollback_gap": memory_gap(
+                "rollback_exactness", "rollback_gap"
             ),
-            "rollback_exactness": _agg(
-                memory_records,
-                "rollback_exactness",
-                "fraction",
-                "probe.json#dimensions/memory/rollback_exactness",
-                "pss/eval/system_probe.py:_run_memory",
+            "old_fact_query_gap": memory_gap(
+                "old_fact_query_accuracy", "old_fact_query_gap"
             ),
-            "old_fact_query_accuracy": _agg(
-                memory_records,
-                "old_fact_query_accuracy",
-                "fraction",
-                "probe.json#dimensions/memory/old_fact_query_accuracy",
-                "pss/eval/system_probe.py:_run_memory",
+            "fact_retention_gap": memory_gap(
+                "fact_retention", "fact_retention_gap"
             ),
         },
         "planning": {
@@ -1443,6 +1681,43 @@ def run_probe(seeds: Iterable[int] | None = None) -> dict[str, Any]:
             extra_values=_values(trust_records, "audit_completeness"),
         )
     }
+    memory_control = {
+        key: _agg(
+            memory_no_memory_records,
+            key,
+            "fraction",
+            f"probe.json#negative_controls/no_memory/memory/{key}",
+            "pss/eval/system_probe.py:_run_memory(no_memory)",
+        )
+        for key in (
+            "fact_retention",
+            "edited_accuracy",
+            "old_accuracy",
+            "forgetting_rate",
+            "rollback_exactness",
+            "old_fact_query_accuracy",
+            "bad_fact_applied",
+            "bad_fact_removed",
+        )
+    }
+    memory_gap_names = {
+        "edited_accuracy": "edited_accuracy_gap",
+        "old_accuracy": "old_accuracy_gap",
+        "forgetting_rate": "forgetting_gap",
+        "rollback_exactness": "rollback_gap",
+        "old_fact_query_accuracy": "old_fact_query_gap",
+        "fact_retention": "fact_retention_gap",
+    }
+    memory_full_raw = {
+        key: _agg(
+            memory_records,
+            key,
+            "fraction",
+            f"probe.json#negative_controls/no_memory/full/{key}",
+            "pss/eval/system_probe.py:_run_memory(full)",
+        )
+        for key in memory_gap_names
+    }
 
     entity_keys = ("idf1", "id_retention", "duplicate_rate")
     relation_keys = (
@@ -1579,6 +1854,14 @@ def run_probe(seeds: Iterable[int] | None = None) -> dict[str, Any]:
                 )
             },
         },
+        "no_memory": {
+            "memory": memory_control,
+            "delta_vs_full": {
+                raw_key: _delta(memory_full_raw[raw_key], memory_control[raw_key])
+                for raw_key in memory_gap_names
+            },
+            "paired_gap_names": dict(memory_gap_names),
+        },
     }
 
     return {
@@ -1649,6 +1932,11 @@ def render_markdown(payload: dict[str, Any]) -> str:
             lines.append(
                 f"| `{name}` | {value_text} | {n_text} | {flag} | "
                 f"`{entry['source']['code']}` |"
+            )
+        if dim == "memory":
+            lines.append(
+                "（memory 的行为每 seed 的配对差 `full - no_memory`；"
+                "`paired_full_mean` / `paired_control_mean` 见 probe.json。）"
             )
         lines.append("")
 
@@ -1722,6 +2010,12 @@ def render_markdown(payload: dict[str, Any]) -> str:
         f"| `no_audit` | `audit_completeness` | {_fmt_pm(entry)} | "
         f"{_fmt(audit_control['delta_vs_full']['audit_completeness'])} |"
     )
+    memory_control = payload["negative_controls"].get("no_memory") or {}
+    for name, entry in (memory_control.get("memory") or {}).items():
+        lines.append(
+            f"| `no_memory` | `{name}` | {_fmt_pm(entry)} | "
+            f"{_fmt(memory_control.get('delta_vs_full', {}).get(name))} |"
+        )
     lines.append("")
 
     lines.extend(["## 不具区分度的指标", ""])
@@ -1745,10 +2039,14 @@ def render_markdown(payload: dict[str, Any]) -> str:
             "`discriminating: false`。",
             "- relation 的 GT 由探针本地精确几何从原始 GT 位置计算，"
             "预测取 `runtime.state.relations`（由探针几何作用在运行时估计位姿上得到）。",
-            "- memory 与 entity 使用同一次 ID episode / 同一 runtime session；"
+            "- memory 使用同一次 ID episode 的 runtime 实体；facts 写在遮挡前"
+            "承载该对象的实体上，遮挡后在同一对象的新实体上查询。对 `full` 与 "
+            "`no_memory`（`pss.runtime.variants`）各跑一遍，维度值是配对差；"
             "不读取 `scorecards/S6.json`。",
-            "- planning 的 OOD 是 held-out 障碍布局；有解布局用 "
-            "`ood_solvable_success`，无解布局用 `unsolvable_detected` 单列，"
+            "- planning 的 OOD 是 held-out 障碍布局；有解/无解由布局的"
+            "连通性（`_reachable`）判定，与 A* 无关。有解布局用 "
+            "`ood_solvable_success`（固定 action horizon，"
+            f"{OOD_HORIZON} 步），无解布局用 `unsolvable_detected` 单列，"
             "不把“题目无解”平均进规划成功率。recovery 同理，"
             "`recovery_given_detour` 只在存在绕行时计。",
             "- trust 的 conflict F1 使用注入时记录的独立 GT 标签；"

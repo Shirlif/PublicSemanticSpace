@@ -54,10 +54,12 @@ _PROBE_METRICS: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("duplicate_rate", "duplicate_rate", "fraction"),
     ),
     "memory": (
-        ("edited_accuracy", "edited_accuracy", "fraction"),
-        ("old_accuracy", "old_accuracy", "fraction"),
-        ("forgetting_rate", "forgetting_rate", "fraction"),
-        ("rollback_exactness", "rollback_exactness", "fraction"),
+        ("edited_accuracy_gap", "edited_accuracy_gap", "fraction"),
+        ("old_accuracy_gap", "old_accuracy_gap", "fraction"),
+        ("forgetting_gap", "forgetting_gap", "fraction"),
+        ("rollback_gap", "rollback_gap", "fraction"),
+        ("old_fact_query_gap", "old_fact_query_gap", "fraction"),
+        ("fact_retention_gap", "fact_retention_gap", "fraction"),
     ),
     "relation": (
         ("relation_f1", "relation_f1", "fraction"),
@@ -437,6 +439,21 @@ def _probe_file(probe: str | Path) -> Path:
     return path / PROBE_NAME if path.is_dir() else path
 
 
+def dimensions_without_discriminating(payload: dict) -> list[str]:
+    """Dimensions whose reported metrics contain no ``discriminating`` entry.
+
+    Only probe-mode payloads carry boolean ``discriminating`` flags.  Legacy
+    mode has no such information (the flags are ``None``), so the gate is not
+    applied there.  A dimension with no metrics at all counts as failing.
+    """
+    failing: list[str] = []
+    for dim in DIMENSIONS:
+        metrics = payload["dimensions"].get(dim) or []
+        if not any(metric.get("discriminating") is True for metric in metrics):
+            failing.append(dim)
+    return failing
+
+
 def _probe_metric(
     doc: dict,
     dim: str,
@@ -630,9 +647,12 @@ _PROBE_CAVEATS = (
     "旧的 tier='oracle' tracker 单独报告且不保证是上界。",
     "relation：GT 由探针本地精确几何从原始 GT 位置计算；预测取 "
     "`runtime.state.relations`。OOD 是训练区域之外的摆放集合。",
-    "memory：在与 ID episode 相同的 runtime session 内做 fact 编辑、旧事实查询、"
-    "坏事实写入与 rollback；不读取 `scorecards/S6.json`。",
-    "planning：`ood_solvable_success` 只在有解布局上算成功率，无解布局由 "
+    "memory：维度值是 `full - no_memory` 的配对差（`pss.runtime.variants` 的 "
+    "`no_memory` 会丢弃未观测 track）；facts 写在遮挡前的 runtime 实体上，"
+    "遮挡后在新实体上查询，因此能看出实体记忆是否保留。不读取 "
+    "`scorecards/S6.json`。",
+    "planning：`ood_solvable_success` 只在有解布局上算成功率（action horizon="
+    "5，布局可解性由连通性判定、与 A* 无关），无解布局由 "
     "`unsolvable_detected` 单列；`recovery_given_detour` 只在存在绕行时计算。"
     "raw success/recovery 保留在 probe.json。safety_violation_rate 在 A* 合法"
     "动作下恒为 0，标为 non-discriminating。",
@@ -826,6 +846,14 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="build from a pss.eval.system_probe result (dir or probe.json)",
     )
+    parser.add_argument(
+        "--allow-non-discriminating",
+        action="store_true",
+        help=(
+            "exit 0 even when a dimension has no discriminating metric; "
+            "without this flag that condition fails the run"
+        ),
+    )
     args = parser.parse_args(argv)
     out = write_scorecard(args.out, probe=args.probe)
     payload = (
@@ -840,6 +868,25 @@ def main(argv: list[str] | None = None) -> int:
         c = payload["counts"][dim]
         print(f"  {dim}: filled={c['filled']} tbd={c['tbd']}")
     print(f"  TBD total: {len(payload['tbd'])}")
+
+    if payload.get("mode") == "probe":
+        failing = dimensions_without_discriminating(payload)
+        for dim in failing:
+            print(f"  non-discriminating dimension: {dim}")
+        if failing:
+            if args.allow_non_discriminating:
+                print(
+                    "  allowed by --allow-non-discriminating: "
+                    + ", ".join(failing)
+                )
+            else:
+                print(
+                    "ERROR: every architecture dimension must have at least "
+                    "one discriminating metric; failing dimensions: "
+                    + ", ".join(failing)
+                    + " (pass --allow-non-discriminating to override)"
+                )
+                return 2
     return 0
 
 
@@ -852,6 +899,7 @@ __all__ = [
     "ENTRY_KEYS",
     "build_scorecard",
     "build_scorecard_from_probe",
+    "dimensions_without_discriminating",
     "render_markdown",
     "write_scorecard",
 ]

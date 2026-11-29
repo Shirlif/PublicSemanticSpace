@@ -52,6 +52,39 @@ _PSS_CONTRACT_KEY = "_pss_contract"
 _PSS_RUNTIME_KEY = "_pss_runtime"
 
 
+class ContractRow(dict):
+    """A ``PSSState`` row that carries its ``pss.contracts`` object.
+
+    ``CognitiveState.to_pss_state`` is the production boundary between the
+    runtime's physical state and the public-space contract.  Rows remain
+    ``dict`` subclasses so every existing consumer (language head, tools,
+    ``json`` serialization) keeps plain dict access and the exact keys the
+    runtime already emitted.  The contract view produced by ``to_contract`` is
+    attached as ``row.contract`` instead of a dict value, because contract
+    objects hold numpy arrays and embedding one in the dict would break
+    ``PSSState.to_json``.
+
+    ``row.contract`` is the lossless ``pss.contracts.Entity`` /
+    ``pss.contracts.Relation``; ``Entity.from_contract(row.contract).to_dict()``
+    reproduces the row.  Type checks therefore no longer see a bare dict.
+    """
+
+    __slots__ = ("contract",)
+
+    def __init__(self, values, contract):
+        super().__init__(values)
+        self.contract = contract
+
+    def __reduce__(self):
+        # Keep pickling/deepcopy behavior: a dict subclass with __slots__ is
+        # otherwise pickled without the contract attribute.
+        return (type(self), (dict(self), self.contract))
+
+
+def _contract_row(values: dict, contract) -> ContractRow:
+    return ContractRow(values, contract)
+
+
 def _contract_equal(left: Any, right: Any) -> bool:
     """Structural equality that understands nested numpy arrays."""
     if isinstance(left, np.ndarray) or isinstance(right, np.ndarray):
@@ -594,13 +627,35 @@ class CognitiveState:
     # ── views for output heads / tools ─────────────────────────────────────
 
     def to_pss_state(self, active_ids: list[str] | None = None):
+        """Return the structured state consumed by the output heads/tools.
+
+        This is the contract boundary: every object/relation row is a
+        :class:`ContractRow` that keeps the historical dict payload (so
+        ``pss/heads/text/structured.py`` keeps working unchanged) and carries
+        the ``pss.contracts`` object as ``row.contract``.  ``to_contract()`` is
+        called for every entity and relation here, so no bare dict entity
+        escapes the runtime.  The same contract objects are also exposed on the
+        returned ``PSSState`` as ``.contracts = {"entities": [...],
+        "relations": [...]}``; that sidecar is not part of ``to_dict()``, so
+        JSON serialization is unaffected.
+        """
         from pss.heads.text import PSSState
 
-        entities = [e.to_dict() for e in self.entities.values()]
-        relations = [r.to_dict() for r in self.relations]
+        entities = []
+        entity_contracts = []
+        for entity in self.entities.values():
+            contract = entity.to_contract()
+            entity_contracts.append(contract)
+            entities.append(_contract_row(entity.to_dict(), contract))
+        relations = []
+        relation_contracts = []
+        for relation in self.relations:
+            contract = relation.to_contract()
+            relation_contracts.append(contract)
+            relations.append(_contract_row(relation.to_dict(), contract))
         facts = [f.to_dict() for f in self.facts.values()]
         audit = [e.to_dict() for e in self.audit[-20:]]
-        return PSSState(
+        result = PSSState(
             objects=entities,
             relations=relations,
             facts=facts,
@@ -608,6 +663,13 @@ class CognitiveState:
             memory={"active_ids": list(active_ids or []), "n_objects": len(entities)},
             uncertainty=self.uncertainty.to_dict() if self.uncertainty else {},
         )
+        # Explicit sidecar for callers that want the contracts only.  Added
+        # dynamically because PSSState lives in the output-head package.
+        result.contracts = {
+            "entities": entity_contracts,
+            "relations": relation_contracts,
+        }
+        return result
 
     def summary(self) -> dict:
         return {

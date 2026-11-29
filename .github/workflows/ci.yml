@@ -33,6 +33,10 @@ jobs:
           pip install scikit-learn scipy cryptography opencv-python-headless pyzmq hypothesis pytest
       - name: Tests
         run: python -m pytest
+      - name: System probe and scorecard
+        run: |
+          python -m pss.eval.system_probe --seeds 0 1 2 --out eval/results/system_probe
+          python -m pss.eval.system_scorecard --probe eval/results/system_probe --out eval/results/system_scorecard
       - name: Compatibility matrix and property L0
         run: |
           make compat
