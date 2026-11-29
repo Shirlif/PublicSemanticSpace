@@ -9,13 +9,23 @@ checks for PSS:
 4. plan executability  — OOD task success / recovery / safety violation
 5. trust and audit     — selective accuracy@coverage / conflict F1 / audit
 
-This module only *reads* existing artefacts (``scorecards/``,
-``reports/claim_gaps/``, ``eval/results/``).  Every non-null value records the
-file it came from.  A metric that is absent is written as ``value: null`` with
-``status = "TBD(blocked: ...)"``; no placeholder numbers are invented.
+Two input modes are supported:
+
+* **probe mode** (``--probe <dir>``): read ``probe.json`` written by
+  ``pss.eval.system_probe``.  All five dimensions were measured on the same
+  controlled episode set, so no cross-protocol stitching is involved.
+* **legacy mode** (no ``--probe``): only *read* existing artefacts
+  (``scorecards/``, ``reports/claim_gaps/``, ``eval/results/``).  This mode is
+  retained for reproducibility of older reports; it is not the default claim
+  path.
+
+Every non-null value records the file it came from.  A metric that is absent is
+written as ``value: null`` with ``status = "TBD(blocked: ...)"``; no placeholder
+numbers are invented.
 
 Usage::
 
+    python -m pss.eval.system_scorecard --probe eval/results/system_probe
     python -m pss.eval.system_scorecard --out eval/results/system_scorecard
 """
 
@@ -32,7 +42,45 @@ from pss.eval.manifest import write_manifest
 SCHEMA = "pss_system_scorecard_v1"
 DEFINITION = "docs/architecture/PSS-架构评测指标.md §9"
 DIMENSIONS = ("entity", "memory", "relation", "planning", "trust")
-ENTRY_KEYS = ("name", "value", "unit", "source", "status")
+ENTRY_KEYS = ("name", "value", "unit", "source", "status", "discriminating")
+PROBE_NAME = "probe.json"
+
+# Probe keys that fill the scorecard.  Order matches the legacy entry order.
+# (probe metric key, scorecard metric name, unit)
+_PROBE_METRICS: dict[str, tuple[tuple[str, str, str], ...]] = {
+    "entity": (
+        ("idf1", "idf1", "fraction"),
+        ("id_retention", "id_retention", "fraction"),
+        ("duplicate_rate", "duplicate_rate", "fraction"),
+    ),
+    "memory": (
+        ("edited_accuracy", "edited_accuracy", "fraction"),
+        ("old_accuracy", "old_accuracy", "fraction"),
+        ("forgetting_rate", "forgetting_rate", "fraction"),
+        ("rollback_exactness", "rollback_exactness", "fraction"),
+    ),
+    "relation": (
+        ("relation_f1", "relation_f1", "fraction"),
+        (
+            "consistency_violation_rate",
+            "consistency_violation_rate",
+            "fraction",
+        ),
+        ("relation_ood_success", "relation_ood_success", "fraction"),
+    ),
+    "planning": (
+        ("ood_solvable_success", "ood_solvable_success", "fraction"),
+        ("recovery_given_detour", "recovery_given_detour", "fraction"),
+        ("unsolvable_detected", "unsolvable_detected", "fraction"),
+        ("safety_violation_rate", "safety_violation_rate", "fraction"),
+    ),
+    "trust": (
+        ("selective_accuracy", "selective_accuracy", "fraction"),
+        ("selective_coverage", "selective_coverage", "fraction"),
+        ("conflict_f1", "conflict_f1", "fraction"),
+        ("audit_completeness", "audit_completeness", "fraction"),
+    ),
+}
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -80,13 +128,21 @@ def _dig(doc: Any, *keys: str | int) -> Any:
     return current
 
 
-def _entry(name: str, value: Any, unit: str, source: str, status: str = "ok") -> dict:
+def _entry(
+    name: str,
+    value: Any,
+    unit: str,
+    source: str,
+    status: str = "ok",
+    discriminating: bool | None = None,
+) -> dict:
     return {
         "name": name,
         "value": value,
         "unit": unit,
         "source": source,
         "status": status,
+        "discriminating": discriminating,
     }
 
 
@@ -373,6 +429,163 @@ def build_scorecard(root: str | Path | None = None) -> tuple[dict, list[Path]]:
     return payload, list(art.inputs)
 
 
+# ── probe mode ─────────────────────────────────────────────────────────────
+
+
+def _probe_file(probe: str | Path) -> Path:
+    path = Path(probe)
+    return path / PROBE_NAME if path.is_dir() else path
+
+
+def _probe_metric(
+    doc: dict,
+    dim: str,
+    key: str,
+    name: str,
+    unit: str,
+    probe_label: str,
+) -> dict:
+    entry = (doc.get("dimensions") or {}).get(dim, {}).get(key)
+    if not isinstance(entry, dict) or entry.get("mean") is None:
+        reason = (
+            f"probe metric dimensions.{dim}.{key} missing or null in "
+            f"{probe_label}"
+        )
+        return _tbd(name, unit, probe_label, reason)
+    point = entry.get("source") or {}
+    code = point.get("code") if isinstance(point, dict) else None
+    source = f"{probe_label}#dimensions/{dim}/{key}"
+    if code:
+        source = f"{source} ({code})"
+    discriminating = bool(entry.get("discriminating", True))
+    status = "ok" if discriminating else "non-discriminating"
+    return _entry(
+        name,
+        float(entry["mean"]),
+        unit,
+        source,
+        status,
+        discriminating=discriminating,
+    )
+
+
+def build_scorecard_from_probe(
+    probe: str | Path,
+) -> tuple[dict, list[Path]]:
+    """Build the scorecard exclusively from a probe result.
+
+    Raises ``FileNotFoundError`` when the probe result is absent: a missing
+    probe should fail loudly rather than silently fall back to old artefacts.
+    """
+    path = _probe_file(probe)
+    if not path.is_file():
+        raise FileNotFoundError(f"probe result not found: {path.resolve()}")
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    probe_label = str(path.as_posix())
+    dimensions = {
+        dim: [
+            _probe_metric(doc, dim, key, name, unit, probe_label)
+            for key, name, unit in _PROBE_METRICS[dim]
+        ]
+        for dim in DIMENSIONS
+    }
+    tbd = [
+        {"dimension": dim, "name": m["name"], "status": m["status"]}
+        for dim in DIMENSIONS
+        for m in dimensions[dim]
+        if m["value"] is None
+    ]
+    counts = {
+        dim: {
+            "filled": sum(m["value"] is not None for m in metrics),
+            "tbd": sum(m["value"] is None for m in metrics),
+        }
+        for dim, metrics in dimensions.items()
+    }
+    sources: list[str] = []
+    for dim in DIMENSIONS:
+        for metric in dimensions[dim]:
+            if metric["source"] not in sources:
+                sources.append(metric["source"])
+    protocol = doc.get("protocol") or {}
+    probe_dimensions = doc.get("dimensions") or {}
+    planning_probe = probe_dimensions.get("planning") or {}
+
+    def _probe_mean(key: str) -> float | None:
+        entry = planning_probe.get(key)
+        if not isinstance(entry, dict):
+            return None
+        value = entry.get("mean")
+        return None if value is None else float(value)
+
+    def _probe_count(key: str) -> tuple[int | None, int | None]:
+        entry = planning_probe.get(key)
+        if not isinstance(entry, dict):
+            return None, None
+        value = entry.get("value")
+        total = entry.get("n_total")
+        return (
+            None if value is None else int(value),
+            None if total is None else int(total),
+        )
+
+    ood_solvable_n, ood_total_n = _probe_count("ood_solvable_n")
+    ood_unsolvable_n, _ = _probe_count("ood_unsolvable_n")
+    recovery_detour_n, _ = _probe_count("recovery_detour_n")
+    planning_notes = {
+        "ood_raw_success": _probe_mean("ood_task_success"),
+        "ood_solvable_success": _probe_mean("ood_solvable_success"),
+        "ood_solvable_n": ood_solvable_n,
+        "ood_unsolvable_n": ood_unsolvable_n,
+        "ood_total_n": ood_total_n,
+        "unsolvable_detected": _probe_mean("unsolvable_detected"),
+        "recovery_raw": _probe_mean("recovery_rate"),
+        "recovery_given_detour": _probe_mean("recovery_given_detour"),
+        "recovery_detour_n": recovery_detour_n,
+    }
+
+    scorecard_names = {
+        dim: {name for _key, name, _unit in _PROBE_METRICS[dim]}
+        for dim in DIMENSIONS
+    }
+    non_discriminating = [
+        item
+        for item in (doc.get("non_discriminating") or [])
+        if item.get("name") in scorecard_names.get(item.get("dimension"), set())
+    ]
+    if not non_discriminating:
+        # Older probe files may not carry the key; derive it from the entries.
+        non_discriminating = [
+            {
+                "dimension": dim,
+                "name": metric["name"],
+                "reason": "probe marked the metric non-discriminating",
+            }
+            for dim in DIMENSIONS
+            for metric in dimensions[dim]
+            if metric["status"] == "non-discriminating"
+        ]
+    payload = {
+        "schema": SCHEMA,
+        "mode": "probe",
+        "arm": doc.get("arm", "realistic"),
+        "probe": probe_label,
+        "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "definition": DEFINITION,
+        "protocol": protocol,
+        "claim_scope": protocol.get("claim_scope"),
+        "arms": doc.get("arms") or {},
+        "planning_notes": planning_notes,
+        "dimensions": dimensions,
+        "non_discriminating": non_discriminating,
+        "tbd": tbd,
+        "counts": counts,
+        "sources": sources,
+        "caveats": _PROBE_CAVEATS,
+    }
+    return payload, [path.resolve()]
+
+
 # ── rendering ───────────────────────────────────────────────────────────────
 
 _TBD_REMEDIES = {
@@ -409,6 +622,27 @@ _CAVEATS = (
     "audit completeness 来自 `upper_bound/u5_fixed`。",
 )
 
+_PROBE_CAVEATS = (
+    "五维指标默认取 realistic 臂（非 oracle tracker），全部来自同一次探针运行"
+    "（同一批 synthetic episode 与 seeds），不存在跨协议拼接。",
+    "entity：6 物体 / 60 帧 / 20–34 帧遮挡 2 个并移动；外观随 seed 改变，"
+    "被遮挡的两个物体是 look-alike，重现依赖 re-id。identity oracle 臂给出上界，"
+    "旧的 tier='oracle' tracker 单独报告且不保证是上界。",
+    "relation：GT 由探针本地精确几何从原始 GT 位置计算；预测取 "
+    "`runtime.state.relations`。OOD 是训练区域之外的摆放集合。",
+    "memory：在与 ID episode 相同的 runtime session 内做 fact 编辑、旧事实查询、"
+    "坏事实写入与 rollback；不读取 `scorecards/S6.json`。",
+    "planning：`ood_solvable_success` 只在有解布局上算成功率，无解布局由 "
+    "`unsolvable_detected` 单列；`recovery_given_detour` 只在存在绕行时计算。"
+    "raw success/recovery 保留在 probe.json。safety_violation_rate 在 A* 合法"
+    "动作下恒为 0，标为 non-discriminating。",
+    "trust：conflict F1 使用注入时独立记录的 GT，服务会漏检 in_front_of/behind "
+    "冲突；selective accuracy/coverage 来自同一决策集。",
+    "标为 `non-discriminating` 的指标在 seeds/tracker 臂/负对照之间没有变化，"
+    "不能当作有效测量。",
+    "claim scope：mechanism measurement on a controlled probe; not a SOTA claim。",
+)
+
 
 def _fmt(value: Any) -> str:
     if value is None:
@@ -427,10 +661,25 @@ def render_markdown(payload: dict) -> str:
         f"- generated (UTC): `{payload['generated_utc']}`",
         f"- definition: `{payload['definition']}`",
         f"- schema: `{payload['schema']}`",
-        "",
-        "每个非空值都记录来源文件；缺失指标为 `null` 并在文末列出阻塞原因与复现命令。",
-        "",
     ]
+    if payload.get("mode") == "probe":
+        lines.append(f"- mode: `probe`（source: `{payload.get('probe')}`）")
+        lines.append(f"- arm: `{payload.get('arm', 'realistic')}`")
+        if payload.get("claim_scope"):
+            lines.append(f"- claim scope: **{payload['claim_scope']}**")
+        protocol = payload.get("protocol") or {}
+        if protocol.get("seeds"):
+            lines.append(
+                f"- seeds: {protocol['seeds']}；episodes/seed: "
+                f"{protocol.get('n_episodes')}；frames: {protocol.get('frames')}"
+            )
+    lines.extend(
+        [
+            "",
+            "每个非空值都记录来源文件；缺失指标为 `null` 并在文末列出阻塞原因与复现命令。",
+            "",
+        ]
+    )
     for dim in DIMENSIONS:
         metrics = payload["dimensions"][dim]
         counts = payload["counts"][dim]
@@ -438,19 +687,56 @@ def render_markdown(payload: dict) -> str:
             [
                 f"## {dim}（filled={counts['filled']}, TBD={counts['tbd']}）",
                 "",
-                "| name | value | unit | status | source |",
-                "|---|---|---|---|---|",
+                "| name | value | unit | status | discriminating | source |",
+                "|---|---|---|---|---|---|",
             ]
         )
         for m in metrics:
+            flag = (
+                "—"
+                if m.get("discriminating") is None
+                else ("yes" if m["discriminating"] else "**no**")
+            )
             lines.append(
                 f"| `{m['name']}` | {_fmt(m['value'])} | {m['unit']} | "
-                f"{m['status']} | `{m['source']}` |"
+                f"{m['status']} | {flag} | `{m['source']}` |"
             )
         lines.append("")
 
+    if payload.get("mode") == "probe" and payload.get("planning_notes"):
+        notes = payload["planning_notes"]
+        lines.extend(["## planning 口径", ""])
+        lines.append(
+            "- `ood_solvable_success`：只在存在解的布局上计算；"
+            f"raw success incl. unsolvable layouts = "
+            f"{_fmt(notes.get('ood_raw_success'))} "
+            f"(n_solvable={notes.get('ood_solvable_n')}/"
+            f"{notes.get('ood_total_n')})；无解布局单列于 "
+            f"`unsolvable_detected`="
+            f"{_fmt(notes.get('unsolvable_detected'))} "
+            f"(n_unsolvable={notes.get('ood_unsolvable_n')})。"
+        )
+        lines.append(
+            "- `recovery_given_detour`：只在存在绕行的注入场景上计算；"
+            f"raw recovery incl. no-detour = {_fmt(notes.get('recovery_raw'))} "
+            f"(n_detour={notes.get('recovery_detour_n')})。"
+        )
+        lines.append("")
+
+    if payload.get("mode") == "probe":
+        lines.extend(["## 不具区分度的指标", ""])
+        non_discriminating = payload.get("non_discriminating") or []
+        if not non_discriminating:
+            lines.append("无。")
+        else:
+            for item in non_discriminating:
+                lines.append(
+                    f"- `{item['dimension']}.{item['name']}`：{item['reason']}"
+                )
+        lines.append("")
+
     lines.extend(["## 口径与注意事项", ""])
-    lines.extend(f"- {c}" for c in _CAVEATS)
+    lines.extend(f"- {c}" for c in payload.get("caveats", _CAVEATS))
     lines.append("")
 
     lines.extend(["## TBD：缺什么、要跑什么命令", ""])
@@ -463,10 +749,20 @@ def render_markdown(payload: dict) -> str:
                 for m in payload["dimensions"][item["dimension"]]
                 if m["name"] == item["name"]
             )
-            missing, command = _TBD_REMEDIES.get(
-                item["name"],
-                ("该指标尚未产出。", "需要先实现对应评测并写入已扫描的产物目录。"),
-            )
+            if payload.get("mode") == "probe":
+                missing = "探针未产出该指标；检查 probe.json 对应条目及对应 _run_* 实现。"
+                command = (
+                    "python -m pss.eval.system_probe --seeds 0 1 2 "
+                    "--out eval/results/system_probe"
+                )
+            else:
+                missing, command = _TBD_REMEDIES.get(
+                    item["name"],
+                    (
+                        "该指标尚未产出。",
+                        "需要先实现对应评测并写入已扫描的产物目录。",
+                    ),
+                )
             lines.extend(
                 [
                     f"### {item['dimension']}.{item['name']}",
@@ -480,21 +776,41 @@ def render_markdown(payload: dict) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
-def write_scorecard(out_dir: str | Path, root: str | Path | None = None) -> Path:
-    """Write ``scorecard.json``, ``scorecard.md`` and ``manifest.json``."""
-    repo = Path(root) if root is not None else REPO_ROOT
-    payload, inputs = build_scorecard(repo)
+def write_scorecard(
+    out_dir: str | Path,
+    root: str | Path | None = None,
+    probe: str | Path | None = None,
+) -> Path:
+    """Write ``scorecard.json``, ``scorecard.md`` and ``manifest.json``.
+
+    When ``probe`` is given the scorecard is built from that probe result and
+    never falls back to ``scorecards/``.
+    """
+    if probe is not None:
+        payload, inputs = build_scorecard_from_probe(probe)
+        repo = REPO_ROOT
+    else:
+        repo = Path(root) if root is not None else REPO_ROOT
+        payload, inputs = build_scorecard(repo)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     (out / "scorecard.json").write_text(
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     (out / "scorecard.md").write_text(render_markdown(payload), encoding="utf-8")
+    config: dict[str, Any] = {"definition": DEFINITION, "dimensions": list(DIMENSIONS)}
+    if probe is not None:
+        config["mode"] = "probe"
+        config["probe"] = str(probe)
     write_manifest(
         out,
-        config={"definition": DEFINITION, "dimensions": list(DIMENSIONS)},
+        config=config,
         inputs=inputs,
-        extra={"schema": SCHEMA, "counts": payload["counts"]},
+        extra={
+            "schema": SCHEMA,
+            "mode": payload.get("mode", "legacy"),
+            "counts": payload["counts"],
+        },
         cwd=repo,
     )
     return out
@@ -505,10 +821,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--out", default="eval/results/system_scorecard", help="output directory"
     )
+    parser.add_argument(
+        "--probe",
+        default=None,
+        help="build from a pss.eval.system_probe result (dir or probe.json)",
+    )
     args = parser.parse_args(argv)
-    out = write_scorecard(args.out)
-    payload, _ = build_scorecard()
+    out = write_scorecard(args.out, probe=args.probe)
+    payload = (
+        build_scorecard_from_probe(args.probe)[0]
+        if args.probe
+        else build_scorecard()[0]
+    )
     print(f"wrote {out / 'scorecard.json'}")
+    if payload.get("mode") == "probe":
+        print(f"  source: {payload['probe']}")
     for dim in DIMENSIONS:
         c = payload["counts"][dim]
         print(f"  {dim}: filled={c['filled']} tbd={c['tbd']}")
@@ -524,6 +851,7 @@ __all__ = [
     "DIMENSIONS",
     "ENTRY_KEYS",
     "build_scorecard",
+    "build_scorecard_from_probe",
     "render_markdown",
     "write_scorecard",
 ]
