@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from pss.eval.scripts import check_claims as cc
 
 
@@ -88,6 +90,7 @@ def test_regex_capture_group_extracts_value(tmp_path):
                 "value": "0.989",
                 "source": str(evidence),
                 "extract": "regex:\\| graph_tactile \\| (0\\.989)",
+                "strength": "mechanism-only",
                 "status": "active",
             }
         ],
@@ -113,6 +116,7 @@ def test_json_path_extraction_and_numeric_tolerance(tmp_path):
                 "value": "0.667",
                 "source": str(evidence),
                 "extract": "json:summary.flat.INT.mean",
+                "strength": "mechanism-only",
                 "status": "active",
             }
         ],
@@ -135,6 +139,7 @@ def test_present_but_wrong_value_is_missing_and_exits_nonzero(tmp_path, capsys):
                 "value": "0.999",
                 "source": str(evidence),
                 "extract": "regex:retention (0\\.989)",
+                "strength": "mechanism-only",
                 "status": "active",
             }
         ],
@@ -160,6 +165,7 @@ def test_missing_source_is_reported_as_error(tmp_path, capsys):
                 "value": "1.000",
                 "source": str(tmp_path / "does-not-exist.md"),
                 "extract": "regex:1\\.000",
+                "strength": "mechanism-only",
                 "status": "active",
             }
         ],
@@ -184,6 +190,7 @@ def test_non_active_claim_is_skipped(tmp_path):
                 "value": "0.000",
                 "source": str(tmp_path / "missing.md"),
                 "extract": "regex:0\\.000",
+                "strength": "mechanism-only",
                 "status": "retired",
             }
         ],
@@ -203,9 +210,198 @@ def test_unknown_extract_prefix_is_an_error(tmp_path):
         "value": "0.989",
         "source": str(evidence),
         "extract": "beancount:0.989",
+        "strength": "mechanism-only",
         "status": "active",
     }
     registry = write_registry(tmp_path, [claim])
 
     results = cc.check_registry(registry)
     assert results[0].status == cc.ERROR
+
+
+# ---------------------------------------------------------------------------
+# strength policy (L9)
+# ---------------------------------------------------------------------------
+
+
+def _strength_claim(tmp_path, *, strength, source_text, **overrides):
+    evidence = tmp_path / "strength_evidence.md"
+    evidence.write_text(source_text, encoding="utf-8")
+    claim = {
+        "id": "ST1",
+        "statement": "strength fixture",
+        "value": "0.500",
+        "source": str(evidence),
+        "extract": r"regex:metric (0\.500)",
+        "status": "active",
+        "strength": strength,
+    }
+    claim.update(overrides)
+    return write_registry(tmp_path, [claim])
+
+
+def test_every_registry_claim_has_a_strength_and_no_capability():
+    claims = cc.load_registry(cc.DEFAULT_REGISTRY)["claims"]
+
+    assert all(claim["strength"] in cc.STRENGTH_VALUES for claim in claims)
+    assert not any(claim["strength"] == "capability" for claim in claims)
+    for claim in claims:
+        assert cc.derive_strength(claim) != "capability"
+
+
+def test_missing_strength_is_an_error(tmp_path):
+    evidence = tmp_path / "evidence.md"
+    evidence.write_text("metric 0.500\n", encoding="utf-8")
+    registry = write_registry(
+        tmp_path,
+        [
+            {
+                "id": "N1",
+                "statement": "no strength",
+                "value": "0.500",
+                "source": str(evidence),
+                "extract": r"regex:metric (0\.500)",
+                "status": "active",
+            }
+        ],
+    )
+
+    results = cc.check_registry(registry)
+    assert results[0].status == cc.ERROR
+    assert "strength" in results[0].detail
+
+
+def test_invalid_strength_is_an_error(tmp_path):
+    registry = _strength_claim(
+        tmp_path, strength="strong", source_text="metric 0.500\n"
+    )
+
+    results = cc.check_registry(registry)
+    assert results[0].status == cc.ERROR
+    assert "strength" in results[0].detail
+
+
+def test_capability_without_seeds_or_ci_is_an_error(tmp_path):
+    registry = _strength_claim(
+        tmp_path, strength="capability", source_text="metric 0.500\n"
+    )
+
+    results = cc.check_registry(registry)
+    assert results[0].status == cc.ERROR
+    assert "seed" in results[0].detail
+    assert "paired" in results[0].detail
+
+
+def test_capability_on_non_independent_task_is_an_error(tmp_path):
+    registry = _strength_claim(
+        tmp_path,
+        strength="capability",
+        source_text="seeds: 3\npaired bootstrap 95% CI\nmetric 0.500\n",
+        task="contact",
+    )
+
+    results = cc.check_registry(registry)
+    assert results[0].status == cc.ERROR
+    assert "not channel-independent" in results[0].detail
+
+
+def test_capability_on_saturated_task_is_an_error(tmp_path):
+    registry = _strength_claim(
+        tmp_path,
+        strength="capability",
+        source_text="seeds: 3\npaired bootstrap 95% CI\nmetric 0.500\n",
+        task="material",
+    )
+
+    results = cc.check_registry(registry)
+    assert results[0].status == cc.ERROR
+    assert "headroom" in results[0].detail
+
+
+def test_capability_with_full_evidence_on_independent_task_passes(tmp_path):
+    provenance = tmp_path / "provenance.json"
+    provenance.write_text(
+        json.dumps(
+            {
+                "demo": {
+                    "gt_source": "fixture GT",
+                    "gt_quantity_terms": ["fixture quantity"],
+                    "channels": {"vision": {"kind": "independent_sensor"}},
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    results_path = tmp_path / "results.json"
+    results_path.write_text(
+        json.dumps({"r1": {"tasks": {"demo": {"best_single_f1": 0.80}}}}),
+        encoding="utf-8",
+    )
+    registry = _strength_claim(
+        tmp_path,
+        strength="capability",
+        source_text="seeds: 5\npaired bootstrap 95% CI\nmetric 0.500\n",
+        task="demo",
+    )
+
+    results = cc.check_registry(
+        registry, provenance_path=provenance, results_path=results_path
+    )
+    assert results[0].status == cc.PASS
+    assert results[0].derived_strength == "capability"
+
+
+def test_single_seed_source_derives_pilot(tmp_path):
+    registry = _strength_claim(
+        tmp_path, strength="pilot", source_text="seeds: 1\nmetric 0.500\n"
+    )
+
+    results = cc.check_registry(registry)
+    assert results[0].status == cc.PASS
+    assert results[0].derived_strength == "pilot"
+
+
+def test_small_event_sample_derives_pilot(tmp_path):
+    registry = _strength_claim(
+        tmp_path, strength="pilot", source_text="events: 12\nmetric 0.500\n"
+    )
+
+    results = cc.check_registry(registry)
+    assert results[0].status == cc.PASS
+    assert results[0].derived_strength == "pilot"
+
+
+def test_missing_seed_declaration_derives_mechanism_only(tmp_path):
+    registry = _strength_claim(
+        tmp_path, strength="mechanism-only", source_text="metric 0.500\n"
+    )
+
+    results = cc.check_registry(registry)
+    assert results[0].status == cc.PASS
+    assert results[0].derived_strength == "mechanism-only"
+
+
+def test_headroom_markdown_is_the_fallback_for_a_missing_summary(tmp_path, monkeypatch):
+    headroom = tmp_path / "headroom.md"
+    headroom.write_text(
+        "| task | best single | fixed uniform |\n"
+        "|---|---:|---:|\n"
+        "| contact | 0.7600 | 0.7630 |\n",
+        encoding="utf-8",
+    )
+    missing = tmp_path / "summary.json"
+    monkeypatch.setattr(cc, "DEFAULT_RESULTS", missing)
+    monkeypatch.setattr(cc, "DEFAULT_HEADROOM", headroom)
+
+    results = cc.load_task_results(missing)
+
+    assert cc.best_single_f1(results, "contact") == pytest.approx(0.7600)
+    assert cc.task_headroom({"contact": {}}, results, "contact") == pytest.approx(0.2400)
+
+
+def test_cli_json_reports_zero_capability_strengths(capsys):
+    assert cc.main(["--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+
+    assert payload["strengths"]["capability"] == 0
+    assert payload["strengths"]["mechanism-only"] == 31
