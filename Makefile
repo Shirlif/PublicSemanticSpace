@@ -1,4 +1,4 @@
-.PHONY: demo test bench bench-quick bench-phase1 data expert-data train-experts projection prototypes memory phase7 phase8 phase9 phase10 hard-occlusion rd2-mock pretrained-expert public-smoke-wt public-smoke-opengraph public-smoke-daimon tactile-wtmm projection-wtmm t1-instance t1-diagnostics public-space-bank public-space-demo category-pretrain-data category-pretrain-train category-pretrain-projection category-pretrain-prototypes category-pretrain encoder-priority encoder-priority-smoke typed-relations operator-derivation composition-loop active-policy language-head bilevel runtime runtime-phase17 runtime-defaults runtime-encoder runtime-binding runtime-rules runtime-planning runtime-language runtime-audit suite-smoke suite clevr-image tao-frames tao-pss repro-pack repro-fetch reproduce-l2 compat system-scorecard property-l0 seedset-synthetic seedset-validate ci-fast all
+.PHONY: demo test bench bench-quick bench-phase1 data expert-data train-experts projection prototypes memory phase7 phase8 phase9 phase10 hard-occlusion rd2-mock pretrained-expert public-smoke-wt public-smoke-opengraph public-smoke-daimon tactile-wtmm projection-wtmm t1-instance t1-diagnostics public-space-bank public-space-demo category-pretrain-data category-pretrain-train category-pretrain-projection category-pretrain-prototypes category-pretrain encoder-priority encoder-priority-smoke typed-relations operator-derivation composition-loop active-policy language-head bilevel runtime runtime-phase17 runtime-defaults runtime-encoder runtime-binding runtime-rules runtime-planning runtime-language runtime-audit suite-smoke suite clevr-image tao-frames tao-pss repro-pack repro-fetch reproduce-l2 compat system-scorecard property-l0 seedset-synthetic seedset-validate evidence-check headroom ci-fast all
 
 demo:
 	python -m pss.demos.semantic_space_demo
@@ -421,5 +421,18 @@ repro-fetch:
 
 reproduce-l2:
 	python scripts/reproduce_l2.py --root bundles/repro --out reports/repro
+
+# P1 evidence tools.  All three checks run even when one fails; the target
+# exits non-zero if any of them failed.
+evidence-check:
+	@status=0; \
+	python scripts/check_channel_independence.py || status=1; \
+	python scripts/report_headroom.py --out reports/headroom.md || status=1; \
+	python scripts/check_report_metadata.py || status=1; \
+	exit $$status
+
+# Headroom table only; read-only for every result file.
+headroom:
+	python scripts/report_headroom.py --out reports/headroom.md
 
 all: test demo bench bench-phase1
