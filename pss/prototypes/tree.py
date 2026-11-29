@@ -15,10 +15,13 @@ import numpy as np
 from scipy.cluster.hierarchy import linkage
 from scipy.spatial.distance import squareform
 
+from pss.metrics.reference_impl import deprecated as _deprecated
+
 from .bank import PrototypeBank, l2
 
 
 def _fused_similarity(bank: PrototypeBank) -> np.ndarray:
+    _deprecated("fusion", "routing", "pss.prototypes.tree:_fused_similarity")
     sims = [bank.protos[m] @ bank.protos[m].T for m in bank.protos]
     return np.mean(sims, axis=0)
 

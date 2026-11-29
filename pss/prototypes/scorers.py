@@ -28,6 +28,8 @@ from typing import Protocol
 
 import numpy as np
 
+from pss.metrics.reference_impl import deprecated as _deprecated
+
 __all__ = [
     "CosineProtoScorer",
     "KNNScorer",
@@ -272,6 +274,7 @@ def fuse_scores(
     novelty signal.  Use ``fit_novelty_map`` on the raw scores for rejection.
     """
 
+    _deprecated("fusion", "routing", "pss.prototypes.scorers:fuse_scores")
     total = sum(weights[m] for m in per_modality_scores)
     fused = None
     for modality, scores in per_modality_scores.items():

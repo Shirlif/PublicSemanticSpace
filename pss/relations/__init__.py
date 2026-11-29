@@ -11,6 +11,8 @@ import math
 from dataclasses import dataclass
 from typing import Iterable, Sequence
 
+from pss.metrics.reference_impl import deprecated as _deprecated
+
 Vec3 = tuple[float, float, float]
 
 
@@ -71,6 +73,7 @@ def relation_holds(
     tolerance_m: float = 0.02,
     near_m: float = 0.10,
 ) -> bool:
+    _deprecated("relations", "evaluation", "pss.relations:relation_holds")
     a, b = subj.center, obj.center
     tol = tolerance_m
     if pred == "left_of":
