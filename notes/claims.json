@@ -186,6 +186,54 @@
       "source": "reports/claim_gaps/families/REPORT.md",
       "extract": "regex:\\| category_pretrain_instance8 \\| 120 \\| 0\\.167 \\| 0\\.192 \\| 0\\.100 \\| 0\\.908 \\| (0\\.325)",
       "status": "active"
+    },
+    {
+      "id": "C24",
+      "statement": "Contact LOTO F1 under hierarchical shrinkage at k=10 is 0.5896 (below the 0.75 bar).",
+      "value": "0.5896",
+      "source": "docs/experiments/PSS-CalibrationTransfer-Report.md",
+      "extract": "regex:\\| contact \\| hier_shrink k=10 \\| (0\\.5896)",
+      "status": "active"
+    },
+    {
+      "id": "C25",
+      "statement": "Contact LOTO F1 at k=20 is 0.5625, which triggers the kill rule (<0.72).",
+      "value": "0.5625",
+      "source": "docs/experiments/PSS-CalibrationTransfer-Report.md",
+      "extract": "regex:\\| contact \\| hier_shrink k=20 \\| (0\\.5625)",
+      "status": "active"
+    },
+    {
+      "id": "C26",
+      "statement": "Pooled calibration leaves material LOTO F1 at 0.2500.",
+      "value": "0.2500",
+      "source": "docs/experiments/PSS-CalibrationTransfer-Report.md",
+      "extract": "regex:\\| material \\| pooled \\| (0\\.2500)",
+      "status": "active"
+    },
+    {
+      "id": "C27",
+      "statement": "Material LOTO F1 under hierarchical shrinkage at k=10 is 1.0000 on a saturated task (18/126 positives).",
+      "value": "1.0000",
+      "source": "docs/experiments/PSS-CalibrationTransfer-Report.md",
+      "extract": "regex:\\| material \\| hier_shrink k=10 \\| (1\\.0000)",
+      "status": "active"
+    },
+    {
+      "id": "C28",
+      "statement": "Zero-label quantile alignment gives contact LOTO F1 0.2422.",
+      "value": "0.2422",
+      "source": "docs/experiments/PSS-CalibrationTransfer-Report.md",
+      "extract": "regex:\\| contact \\| quantile_k0 \\| (0\\.2422)",
+      "status": "active"
+    },
+    {
+      "id": "C29",
+      "statement": "Zero-label quantile alignment gives material LOTO F1 0.0000.",
+      "value": "0.0000",
+      "source": "docs/experiments/PSS-CalibrationTransfer-Report.md",
+      "extract": "regex:\\| material \\| quantile_k0 \\| (0\\.0000)",
+      "status": "active"
     }
   ]
 }
