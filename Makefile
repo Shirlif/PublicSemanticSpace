@@ -1,4 +1,4 @@
-.PHONY: demo test bench bench-quick bench-phase1 data expert-data train-experts projection prototypes memory phase7 phase8 phase9 phase10 hard-occlusion rd2-mock pretrained-expert public-smoke-wt public-smoke-opengraph public-smoke-daimon tactile-wtmm projection-wtmm t1-instance t1-diagnostics public-space-bank public-space-demo category-pretrain-data category-pretrain-train category-pretrain-projection category-pretrain-prototypes category-pretrain encoder-priority encoder-priority-smoke typed-relations operator-derivation composition-loop active-policy language-head bilevel runtime runtime-phase17 runtime-defaults runtime-encoder runtime-binding runtime-rules runtime-planning runtime-language runtime-audit suite-smoke suite clevr-image tao-frames tao-pss repro-pack repro-fetch reproduce-l2 compat property-l0 seedset-synthetic seedset-validate ci-fast all
+.PHONY: demo test bench bench-quick bench-phase1 data expert-data train-experts projection prototypes memory phase7 phase8 phase9 phase10 hard-occlusion rd2-mock pretrained-expert public-smoke-wt public-smoke-opengraph public-smoke-daimon tactile-wtmm projection-wtmm t1-instance t1-diagnostics public-space-bank public-space-demo category-pretrain-data category-pretrain-train category-pretrain-projection category-pretrain-prototypes category-pretrain encoder-priority encoder-priority-smoke typed-relations operator-derivation composition-loop active-policy language-head bilevel runtime runtime-phase17 runtime-defaults runtime-encoder runtime-binding runtime-rules runtime-planning runtime-language runtime-audit suite-smoke suite clevr-image tao-frames tao-pss repro-pack repro-fetch reproduce-l2 compat system-scorecard property-l0 seedset-synthetic seedset-validate ci-fast all
 
 demo:
 	python -m pss.demos.semantic_space_demo
@@ -39,6 +39,12 @@ seedset-synthetic:
 
 seedset-validate:
 	python -m pss.eval.seedset validate --root data/seedset_synthetic
+
+# Architecture health scorecard (§9 of docs/architecture/PSS-架构评测指标.md).
+# It only reads committed artefacts under scorecards/, reports/claim_gaps/ and
+# eval/results/; missing metrics are written as TBD instead of placeholders.
+system-scorecard:
+	python -m pss.eval.system_scorecard --out eval/results/system_scorecard
 
 ci-fast: compat property-l0
 
