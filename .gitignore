@@ -13,6 +13,7 @@ data/
 checkpoints/
 _external/
 _research/
+research/
 bundles/
 eval/results/
 .gstack/
