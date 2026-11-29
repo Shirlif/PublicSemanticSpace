@@ -8,10 +8,17 @@ Default (row 1 of the gap table): frozen DINOv2 vision + tactile MLP with the
 calibrated projection from the encoder-priority experiment. SmallCNN + the
 original projection is the fallback. CLIP/VLM require weights that are not in
 the local cache; the service records that rather than pretending.
+
+A missing encoder/projection/metrics artifact raises ``FileNotFoundError`` by
+default; the message names the absolute path and the fallback.  Set
+``PSS_ALLOW_FALLBACK=1`` (or ``PerceptionConfig(allow_fallback=True)``) to
+restore the previous silent fallback to SmallCNN + the original projection.
 """
 
 from __future__ import annotations
 
+import os
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -24,13 +31,20 @@ BASE_EXPERTS = "checkpoints/category_pretrain_experts"
 BASE_PROJECTION = "checkpoints/phase45_projection"
 DINOV2_PROJECTION = "checkpoints/encoder_priority/dinov2/projection"
 
+FALLBACK_ENV = "PSS_ALLOW_FALLBACK"
+
+
+def _env_allows_fallback() -> bool:
+    """Whether ``PSS_ALLOW_FALLBACK=1`` restores the legacy fallback."""
+    return os.environ.get(FALLBACK_ENV, "").strip().lower() in {"1", "true", "yes", "on"}
+
 
 @dataclass
 class PerceptionConfig:
     vision: str = "dinov2"
     tactile: str = "mlp"
     projection_dir: str = DINOV2_PROJECTION
-    allow_fallback: bool = True
+    allow_fallback: bool = False
 
 
 class PerceptionService:
@@ -116,6 +130,10 @@ class PerceptionService:
         self._record_admission(modality, kind, ok=True)
         return encoder
 
+    def _allow_fallback(self) -> bool:
+        """Explicit config or ``PSS_ALLOW_FALLBACK=1`` enables fallback."""
+        return bool(self.config.allow_fallback) or _env_allows_fallback()
+
     def _load(self) -> None:
         try:
             vision = self._build(
@@ -137,8 +155,14 @@ class PerceptionService:
                 ),
             )
             projection = self.config.projection_dir
-            if not Path(projection, "vision.pt").exists():
-                raise FileNotFoundError(f"projection not found: {projection}")
+            projection_weights = Path(projection, "vision.pt")
+            if not projection_weights.exists():
+                raise FileNotFoundError(
+                    f"required perception artifact not found: "
+                    f"{projection_weights.resolve()} "
+                    f"(fallback: {BASE_PROJECTION}; set {FALLBACK_ENV}=1 "
+                    f"to allow the silent fallback)"
+                )
             self.models = load_perception_models(
                 BASE_EXPERTS,
                 projection,
@@ -148,8 +172,15 @@ class PerceptionService:
             )
             self.models.weights = self._load_weights(projection)
         except Exception as exc:
-            if not self.config.allow_fallback:
+            if not self._allow_fallback():
                 raise
+            warnings.warn(
+                f"perception: {type(exc).__name__}: {exc}; falling back to "
+                f"{BASE_EXPERTS} + {BASE_PROJECTION} because "
+                f"{FALLBACK_ENV}=1/allow_fallback=True",
+                RuntimeWarning,
+                stacklevel=2,
+            )
             self.fallback = True
             self.error = f"{type(exc).__name__}: {exc}"
             self._record_event(
@@ -174,17 +205,18 @@ class PerceptionService:
                 }
             )
 
-    @staticmethod
-    def _load_weights(projection: str) -> dict | None:
+    def _load_weights(self, projection: str) -> dict | None:
         import json
 
         candidates = [
             Path(projection).parent / "prototypes" / "metrics.json",
             Path("checkpoints/phase45_prototypes/metrics.json"),
         ]
+        found = False
         for path in candidates:
             if not path.exists():
                 continue
+            found = True
             try:
                 metrics = json.loads(path.read_text(encoding="utf-8"))
             except Exception:
@@ -200,6 +232,24 @@ class PerceptionService:
                 return dict(tuned)
             if reliability:
                 return reliability
+        if found:
+            # An existing-but-unreadable artifact keeps the old behavior.
+            return None
+        if not self._allow_fallback():
+            raise FileNotFoundError(
+                "required perception artifact not found: "
+                + ", ".join(str(p.resolve()) for p in candidates)
+                + f" (fallback: no reliability weights; set {FALLBACK_ENV}=1 "
+                "to allow the silent fallback)"
+            )
+        warnings.warn(
+            "perception: no prototype metrics found at "
+            + ", ".join(str(p.resolve()) for p in candidates)
+            + "; falling back to no reliability weights because "
+            f"{FALLBACK_ENV}=1/allow_fallback=True",
+            RuntimeWarning,
+            stacklevel=3,
+        )
         return None
 
     def observe(self, sample, frame: int, *, timings=None, t_ref=None):

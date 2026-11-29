@@ -20,10 +20,12 @@ python -u -m pss.eval.scripts.run_contact_event_runtime --seed 1 --max-steps 500
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 
 import numpy as np
 
 from pss._console import ensure_utf8
+from pss.eval.manifest import write_manifest
 from pss.events import ContactConfig, build_scenario, run_channel
 from pss.events.layer import apply_events, contact_relations, relation_metadata
 from pss.runtime import Entity, PSSRuntime
@@ -213,6 +215,32 @@ def run(args) -> dict:
         for error in errors:
             print(f"  ERROR {error}", flush=True)
         raise SystemExit(1)
+    out = Path(getattr(args, "out", "eval/results/contact_event_runtime"))
+    write_manifest(
+        out,
+        seeds=[int(args.seed)],
+        config={
+            "scenario": scenario.scenario_id,
+            "seed": int(args.seed),
+            "max_steps": int(args.max_steps),
+            "capture_every": int(args.capture_every),
+            "threshold": float(args.threshold),
+        },
+        inputs=[],
+        extra={
+            "frames": len(scenario.frames),
+            "gt_events": len(scenario.gt_events),
+            "force_events": len(events),
+            "applied": {
+                "events": summary["events"],
+                "written": summary["written"],
+                "statuses": summary["statuses"],
+                "sources": summary["sources"],
+                "recommendation": summary["recommendation"],
+            },
+        },
+    )
+    print(f"[manifest] wrote {out / 'manifest.json'}", flush=True)
     return {"scenario": scenario, "events": events, "summary": summary, "errors": errors}
 
 
@@ -223,6 +251,7 @@ def main() -> None:
     ap.add_argument("--max-steps", type=int, default=400)
     ap.add_argument("--capture-every", type=int, default=2)
     ap.add_argument("--threshold", type=float, default=0.5)
+    ap.add_argument("--out", default="eval/results/contact_event_runtime")
     args = ap.parse_args()
     run(args)
 

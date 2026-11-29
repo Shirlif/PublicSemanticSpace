@@ -34,6 +34,7 @@ import numpy as np
 import torch
 
 from pss._console import ensure_utf8
+from pss.eval.manifest import write_manifest
 from pss.eval.readout_reasoning_preregistration import (
     check_readout_reasoning_preregistration,
 )
@@ -41,6 +42,7 @@ from pss.eval.scripts.run_attribution_grid import _write_json
 from pss.eval.scripts.run_geometry_validation import _predict, _train
 from pss.eval.scripts.run_typed_relations import _pair_feature
 from pss.eval.scripts.run_upper_bound_u3 import (
+    CACHE_FILES,
     _load_cache,
     _normalise,
     _pairs,
@@ -322,6 +324,36 @@ def run(args) -> dict:
     }
     _write_json(out / "boundary_bench.json", payload)
     (out / "BOUNDARY_REPORT.md").write_text(_render(payload), encoding="utf-8")
+    write_manifest(
+        out,
+        seeds=[int(s) for s in args.seeds],
+        config={
+            "clevr_root": args.clevr_root,
+            "train_split": args.train_split,
+            "test_split": args.test_split,
+            "train_pairs": int(args.train_pairs),
+            "test_pairs": int(args.test_pairs),
+            "epochs": int(args.epochs),
+            "cal_fraction": float(args.cal_fraction),
+            "target_coverage": float(args.target_coverage),
+            "h3_margin": float(args.h3_margin),
+            "contract_sigma": CONTRACT_SIGMA,
+            "stress_sigma": STRESS_SIGMA,
+            "eps": EPS,
+            "device": str(args.device),
+        },
+        inputs=[
+            Path(args.clevr_root) / "cache" / CACHE_FILES[args.train_split],
+            Path(args.clevr_root) / "cache" / CACHE_FILES[args.test_split],
+        ],
+        extra={
+            "stage": payload["stage"],
+            "candidate": candidate,
+            "primary_contract_near_worst": primary,
+            "guard_ok": {k: v for k, v in guards.items() if k.endswith("_ok")},
+            "preregistration_ok": bool(check["ok"]),
+        },
+    )
     return payload
 
 

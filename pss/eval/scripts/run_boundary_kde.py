@@ -58,11 +58,17 @@ from pathlib import Path
 import numpy as np
 
 from pss._console import ensure_utf8
+from pss.eval.manifest import write_manifest
 from pss.eval.readout_reasoning_preregistration import (
     check_readout_reasoning_preregistration,
 )
 from pss.eval.scripts.run_attribution_grid import _write_json
-from pss.eval.scripts.run_upper_bound_u3 import _load_cache, _normalise, _pairs
+from pss.eval.scripts.run_upper_bound_u3 import (
+    CACHE_FILES,
+    _load_cache,
+    _normalise,
+    _pairs,
+)
 from pss.eval.upper_bound import cell_accuracy, exact4, pair_labels, pair_types
 from pss.reasoning.relations.bayes_boundary import GridBayesBoundary
 from pss.reasoning.relations.kde_boundary import KDEBayesBoundary
@@ -365,6 +371,38 @@ def run(args) -> dict:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     _write_json(out / "boundary_kde.json", payload)
+    write_manifest(
+        out,
+        seeds=[int(args.seed)],
+        config={
+            "clevr_root": str(root),
+            "train_split": args.train_split,
+            "test_split": args.test_split,
+            "train_pairs": int(args.train_pairs),
+            "test_pairs": int(args.test_pairs),
+            "prior_samples": int(args.prior_samples),
+            "eps": EPS,
+            "noise_space": args.noise_space,
+            "bins": int(args.bins),
+            "chunk": int(args.chunk),
+            "repeats": int(args.repeats),
+            "contract_sigma": CONTRACT_SIGMA,
+            "stress_sigma": STRESS_SIGMA,
+        },
+        inputs=[
+            root / "cache" / CACHE_FILES[args.train_split],
+            root / "cache" / CACHE_FILES[args.test_split],
+            Path(args.bench_json),
+            Path(args.bayes_json),
+        ],
+        extra={
+            "stage": payload["stage"],
+            "primary_contract_near_worst": primary,
+            "stress_near_worst": payload["stress_near_worst"],
+            "preregistration_ok": bool(check["ok"]),
+            "preregistration_type_balanced_ok": bool(check_balanced["ok"]),
+        },
+    )
     return payload
 
 

@@ -10,37 +10,77 @@ These are the two lower layers of the PSS cognitive runtime:
 - ``RelationFactLayer`` owns typed relations and versioned facts, including
   multi-source conflicts, rule derivation, and the learned write gate.
 
-Defaults are learned when the corresponding checkpoint exists; otherwise the
-hand-written fallback (confidence top-k, write-all, symbolic-only relations)
-is used. Learned and fallback behavior is recorded in ``components()`` so the
-runtime can report which path is active.
+Defaults are learned when the corresponding checkpoint exists.  A missing
+checkpoint is an error: the loader raises ``FileNotFoundError`` naming the
+absolute path and the fallback it would otherwise take.  Set
+``PSS_ALLOW_FALLBACK=1`` to restore the old silent fallback (confidence
+top-k, write-all, symbolic-only relations) for that run.  Learned and
+fallback behavior is recorded in ``components()`` so the runtime can report
+which path is active.
 """
 
 from __future__ import annotations
 
 import copy
+import os
+import warnings
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 
-from pss.knowledge import MultiSourceFactStore, RuleEngine, TMSFactStore
-from pss.memory import SceneGraph, Tracker, TrackerConfig
-from pss.memory.active_policy import ActiveSetPolicy, WritePolicy, tracking_pair_features, write_features
-from pss.memory.learned_metric import entity_token
-from pss.reasoning.relations import RelationRecord
-from pss.reasoning.relations.inference import DerivedFact, derive
-from pss.reasoning.relations.rules import RelationRuleSet
-
 from .state import CognitiveState, Entity, Fact, Relation
+
+# Heavy optional stacks (torch/mujoco) are imported where they are used.  The
+# module must stay importable in a torch/mujoco-free process: ``import
+# pss.runtime`` goes through this file, and the training/simulation stack is
+# only needed once a learned policy or a default tracker is actually built.
+if TYPE_CHECKING:
+    from pss.knowledge import MultiSourceFactStore, RuleEngine, TMSFactStore
+    from pss.memory import SceneGraph, Tracker, TrackerConfig
+    from pss.memory.active_policy import ActiveSetPolicy, WritePolicy
+    from pss.reasoning.relations import RelationRecord
+    from pss.reasoning.relations.inference import DerivedFact
+    from pss.reasoning.relations.rules import RelationRuleSet
 
 RELATION_CKPT = Path("checkpoints/typed_relations/relation_head.pt")
 ACTIVE_CKPT = Path("checkpoints/active_policy/active_policy.pt")
 WRITE_CKPT = Path("checkpoints/active_policy/write_policy.pt")
 RULES_CKPT = Path("checkpoints/relation_rules/rules.json")
 
+FALLBACK_ENV = "PSS_ALLOW_FALLBACK"
+
+
+def allow_fallback() -> bool:
+    """Whether the legacy silent fallback is enabled for this process."""
+    return os.environ.get(FALLBACK_ENV, "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _require_artifact(path: Path, *, fallback: str) -> bool:
+    """Return whether ``path`` exists, or ``False`` if fallback is allowed.
+
+    Raises ``FileNotFoundError`` when the artifact is missing and
+    ``PSS_ALLOW_FALLBACK=1`` is not set.  The message carries the absolute
+    path and the fallback that ``PSS_ALLOW_FALLBACK=1`` would select.
+    """
+    if path.exists():
+        return True
+    if allow_fallback():
+        warnings.warn(
+            f"{path.resolve()} not found; falling back to {fallback} "
+            f"because {FALLBACK_ENV}=1",
+            RuntimeWarning,
+            stacklevel=3,
+        )
+        return False
+    raise FileNotFoundError(
+        f"required runtime artifact not found: {path.resolve()} "
+        f"(fallback: {fallback}; set {FALLBACK_ENV}=1 to allow the silent fallback)"
+    )
+
 
 def _load_relation_head():
-    if not RELATION_CKPT.exists():
+    if not _require_artifact(RELATION_CKPT, fallback="symbolic relations only"):
         return None
     try:
         from pss.memory.typed_relations import load_relation_head
@@ -51,10 +91,12 @@ def _load_relation_head():
 
 
 def _load_active_policy():
-    if not ACTIVE_CKPT.exists():
+    if not _require_artifact(ACTIVE_CKPT, fallback="confidence top-k active set"):
         return None
     try:
         import torch
+
+        from pss.memory.active_policy import ActiveSetPolicy
 
         policy = ActiveSetPolicy()
         payload = torch.load(ACTIVE_CKPT, map_location="cpu", weights_only=False)
@@ -65,11 +107,21 @@ def _load_active_policy():
         return None
 
 
+def _hand_written_rules():
+    from pss.reasoning.relations.rules import RelationRuleSet
+
+    return RelationRuleSet()
+
+
 def _load_relation_rules():
-    if not RULES_CKPT.exists():
-        return RelationRuleSet()
+    if not _require_artifact(
+        RULES_CKPT, fallback="hand-written RelationRuleSet defaults"
+    ):
+        return _hand_written_rules()
     try:
         import json
+
+        from pss.reasoning.relations.rules import RelationRuleSet
 
         payload = json.loads(RULES_CKPT.read_text(encoding="utf-8"))
         return RelationRuleSet(
@@ -81,14 +133,16 @@ def _load_relation_rules():
             source=str(payload.get("source", "learned")),
         )
     except Exception:
-        return RelationRuleSet()
+        return _hand_written_rules()
 
 
 def _load_write_policy():
-    if not WRITE_CKPT.exists():
+    if not _require_artifact(WRITE_CKPT, fallback="write-all facts"):
         return None
     try:
         import torch
+
+        from pss.memory.active_policy import WritePolicy
 
         policy = WritePolicy()
         payload = torch.load(WRITE_CKPT, map_location="cpu", weights_only=False)
@@ -113,13 +167,20 @@ class EntityLayer:
         metric_max_cost: float = 10.0,
         active_capacity: int = 4,
     ):
-        self.graph = graph or SceneGraph()
+        if graph:
+            self.graph = graph
+        else:
+            from pss.memory import SceneGraph
+
+            self.graph = SceneGraph()
         self.associator = associator
         self.active_capacity = int(active_capacity)
         self.associator_name = type(associator).__name__ if associator is not None else "hand"
         if tracker is not None:
             self.tracker = tracker
         else:
+            from pss.memory import Tracker, TrackerConfig
+
             config = TrackerConfig(metric=associator, metric_max_cost=metric_max_cost)
             self.tracker = Tracker(config, self.graph)
         self.relation_head = (
@@ -154,6 +215,8 @@ class EntityLayer:
     def _tokens(self, tracks, observations=None):
         if not tracks:
             return None, None
+        from pss.memory.learned_metric import entity_token
+
         track_tokens = np.stack(
             [
                 entity_token(t.pos, t.raw, t.category, include_tactile=True)
@@ -185,6 +248,8 @@ class EntityLayer:
             capacity = self.active_capacity
         if self.active_policy is not None and observations:
             try:
+                from pss.memory.active_policy import tracking_pair_features
+
                 track_tokens, obs_tokens = self._tokens(active, observations)
                 features = tracking_pair_features(track_tokens, obs_tokens)
                 scores = self.active_policy.scores(features, device="cpu")  # (M, N)
@@ -312,7 +377,11 @@ class RelationFactLayer:
     ):
         # TMS-backed by default; an explicit store (including the legacy
         # MultiSourceFactStore) is still accepted unchanged.
-        self.facts = facts or TMSFactStore()
+        if not facts:
+            from pss.knowledge import TMSFactStore
+
+            facts = TMSFactStore()
+        self.facts = facts
         self.rules = rules
         self.rule_set = rule_set if rule_set is not None else _load_relation_rules()
         if axis_mode != "off":
@@ -356,6 +425,8 @@ class RelationFactLayer:
         """Derive relations inside one frame from the records seen so far."""
         if not self._records:
             return []
+        from pss.reasoning.relations.inference import derive
+
         result = derive(
             self._records.values(),
             frame=frame,
@@ -426,6 +497,8 @@ class RelationFactLayer:
             return str(gate(gate_features))
         if self.write_policy is None or not use_default_gate:
             return "write"
+        from pss.memory.active_policy import write_features
+
         current = self.resolve(entity, attribute)
         key = (entity, attribute)
         assertions = self.facts.assertions.get(key, [])
@@ -578,6 +651,8 @@ class RelationFactLayer:
 
     def sync_graph(self, graph: SceneGraph, state: CognitiveState) -> int:
         """Copy learned relation edges already written into the scene graph."""
+        from pss.reasoning.relations import RelationRecord
+
         added = 0
         for record in graph.get_relations():
             frame = str(record.get("frame", "world"))
