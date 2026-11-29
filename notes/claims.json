@@ -63,16 +63,16 @@
       "id": "C8",
       "statement": "P5b compositional relation OOD: PSS explicit planner 1.000 versus transformer BC 0.434.",
       "value": "0.434",
-      "source": "eval/results/pss_vs_transformer/p15_relational.md",
-      "extract": "regex:\\| PSS explicit planner \\| \\*\\*1\\.000\\*\\*[\\s\\S]*?\\| (0\\.434)",
+      "source": "docs/experiments/PSS_VS_TRANSFORMER_EXPERIMENT.md",
+      "extract": "regex:P5b（1\\.000 vs (0\\.434)）",
       "status": "active"
     },
     {
       "id": "C9",
       "statement": "Planning OOD (2 obstacles): PSS 1.000 versus transformer 0.924.",
       "value": "0.924",
-      "source": "eval/results/pss_vs_transformer_v2/p13_planning.md",
-      "extract": "regex:\\| OOD \\(2 obstacles\\) \\| 1\\.000 \\| [^|]+ \\| (0\\.924)",
+      "source": "docs/experiments/PSS_VS_TRANSFORMER_RESULTS.md",
+      "extract": "regex:\\| OOD（2 obstacles） \\| \\*\\*1\\.000\\*\\* \\| 2\\.12 \\| (0\\.924) ± 0\\.016",
       "status": "active"
     },
     {
@@ -239,16 +239,16 @@
       "id": "C30",
       "statement": "Without tactile the graph matcher is +0.128 over the transformer; with the same tactile token the gain is +0.012.",
       "value": "+0.128",
-      "source": "eval/results/pss_vs_transformer_v2/fair_attribution.md",
-      "extract": "regex:\\| base \\| 0\\.930 ± 0\\.029 \\| 0\\.802 ± 0\\.008 \\| (\\+0\\.128) \\|",
+      "source": "docs/experiments/PSS_VS_TRANSFORMER_EXPERIMENT.md",
+      "extract": "regex:\\| v2 -> v2 \\| 0\\.930 ± 0\\.029 \\| 0\\.802 ± 0\\.008 \\| (\\+0\\.128) \\|",
       "status": "active"
     },
     {
       "id": "C31",
       "statement": "With the same tactile token the fair-attribution gain is +0.012.",
       "value": "+0.012",
-      "source": "eval/results/pss_vs_transformer_v2/fair_attribution.md",
-      "extract": "regex:\\| tactile \\| 0\\.989 ± 0\\.017 \\| 0\\.977 ± 0\\.017 \\| (\\+0\\.012) \\|",
+      "source": "docs/experiments/PSS_VS_TRANSFORMER_EXPERIMENT.md",
+      "extract": "regex:\\| tactile \\| 0\\.989 ± 0\\.017 \\| \\*\\*0\\.977 ± 0\\.017\\*\\* \\| \\*\\*(\\+0\\.012)\\*\\* \\|",
       "status": "active"
     }
   ]

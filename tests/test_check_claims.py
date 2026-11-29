@@ -37,14 +37,13 @@ def test_registry_covers_the_required_high_risk_areas():
         "reports/claim_gaps/entity_audit/REPORT.md",
         "reports/claim_gaps/tactile_binding/REPORT.md",
         "reports/claim_gaps/openset/p2_openset.md",
-        "eval/results/pss_vs_transformer/p15_relational.md",
-        "eval/results/pss_vs_transformer_v2/p13_planning.md",
         "reports/claim_gaps/l2_memory_all/REPORT.md",
         "reports/claim_gaps/detect_noise/REPORT.md",
         "reports/claim_gaps/nonpss/metrics.json",
         "reports/claim_gaps/tms/REPORT.md",
         "docs/phases/PHASE13_ACTIVE_WRITE_POLICY_REPORT.md",
         "docs/experiments/PSS_VS_TRANSFORMER_EXPERIMENT.md",
+        "docs/experiments/PSS_VS_TRANSFORMER_RESULTS.md",
         "reports/claim_gaps/retrain_all/REPORT.md",
     }
     assert required_sources <= sources
