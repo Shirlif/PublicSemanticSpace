@@ -150,12 +150,12 @@ The state-layer ablation, not perception, explains the difference.}
 \toprule
 Claim & Evidence & Strength \\
 \midrule
-C1 state & audit 1.00; 70-frame 0.989 vs 0.500; L2 1.000/0.827/0.270 & medium--strong \\
-C2 relations & F1 0.957/0.996/0.970; hybrid 0.857 vs 0.828 & medium \\
+C1 state & audit 1.00; 70-frame 0.989 vs 0.500; L2 1.000/0.827/0.270 on 19/33 valid bundles (0.576 over all 33) & medium--strong \\
+C2 relations & F1 0.957/0.996/0.970; hybrid 0.857 vs 0.828 at noise 0.15, superseded by tuned fixed dead zone 0.972 vs hybrid 0.859 & medium \\
 C3 memory & 1.2 candidates; 6.4$\times$/23.6$\times$; query 0.241$\rightarrow$1.000 & medium--strong \\
-C4 contracts & SSR/RBE/INT/RCR invariant; contract-free 0/9; scale flat & strong \\
+C4 contracts & SSR/RBE/INT/RCR invariant; contract-free fails 9/12 (INT 0.667); scale flat & strong \\
 C5 protocol & N1--N8; twins; preregistration; contract-free baseline & strong \\
-C6 interface & zero-shot 0.186; $k=1$ 0.936; tactile 0.067--0.100 & medium--strong \\
+C6 interface & zero-shot 0.186; $k=1$ 0.936; tactile 0.067--0.100 zero-shot (0.325--0.400 at $k=1$) & medium--strong \\
 \bottomrule
 \end{tabular}
 \caption{Compact claim--evidence map. The full version is in the repository.}

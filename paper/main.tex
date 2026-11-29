@@ -108,7 +108,7 @@ different runtime, or the task itself. Without a controlled comparison, the
 architectural contribution is not identified.
 
 This is not a hypothetical concern. In our own re-identification experiments, a
-graph-based matcher appeared to beat a transformer by $+0.081$. Giving the
+graph-based matcher appeared to beat a transformer by $+0.128$. Giving the
 transformer the same tactile input and the same assignment procedure reduced the
 gap to $+0.012$. Most of the apparent architectural advantage was the sensory
 signal, not the association algorithm. A protocol that does not perform this
@@ -468,9 +468,15 @@ after the fact would be labelled exploratory.
 
 \subsection{Statistics and preregistration}
 
-We report paired bootstrap confidence intervals, TOST equivalence tests for
-invariance, and two-way ANOVA for descriptive variance decomposition. Primary
-metrics use Holm--Bonferroni; exploratory metrics use Benjamini--Hochberg.
+We report paired bootstrap confidence intervals and TOST equivalence tests for
+invariance. The preregistration specified a mixed-effects model with scene and
+seed random effects; the reported decomposition is a two-way ANOVA over expert
+quality and architecture, because the available replicates do not identify both
+variance components. Multiplicity correction was planned (Holm--Bonferroni for
+primary metrics, Benjamini--Hochberg for exploratory metrics) but is not applied
+in the reported results; all comparisons other than the contract invariants are
+therefore descriptive or exploratory, not confirmatory. Both deviations are
+recorded in \path{eval/property_preregistration.md} with date and reason.
 Metrics, thresholds, and kill criteria are frozen in
 \path{eval/property_preregistration.md}. Deviations are recorded with date,
 reason, and whether they are exploratory.
@@ -505,8 +511,10 @@ INT & 0.000 & 0.000 & 0.000 & 0.000 & 0.000 \\
 RBE & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
 \bottomrule
 \end{tabular}
-\caption{L0 contract metrics across expert quality (5 seeds). SSR, INT, and RBE
-are flat; ZCR tracks expert quality and is therefore a capability metric.}
+\caption{L1 contract metrics across expert quality (3-seed aggregate from
+\texttt{scorecards/property/summary.json}; L1 uses real expert embeddings).
+SSR, INT, and RBE are flat; ZCR tracks expert quality and is therefore a
+capability metric.}
 \label{tab:contract}
 \end{table}
 
@@ -527,7 +535,7 @@ are the failures the contract is supposed to prevent.
 
 The result is not an artifact of one seed. The L0 suite is stable across five
 seeds; a ten-seed check leaves the contract metrics unchanged. L1, with real
-embeddings, gives the same pattern across five seeds: SSR, RBE, INT, and RCR are
+embeddings, gives the same pattern (3-seed aggregate): SSR, RBE, INT, and RCR are
 1.00, 1.00, 0.00, and 1.00, while ZCR varies with the expert.
 
 \subsection{Entity state and binding}
@@ -610,7 +618,11 @@ tactile F1 to 0.483, so the head is not relying on a shortcut. On held-out
 regions under coordinate noise, learned relations generalize better than an
 end-to-end policy but worse than exact geometry. The distribution-aware hybrid
 is the best at high noise; the naive hybrid, which applies learned relations to
-unseen aligned axes, is the worst.
+unseen aligned axes, is the worst. A later control retunes the fixed geometric
+dead zone to the local noise level: at noise 0.15 it reaches 0.972, above the
+hybrid's 0.859. We therefore do not claim that learned gating beats a tuned
+geometric dead zone, and record the earlier hybrid advantage as an
+under-tuned-dead-zone artefact.
 
 The conclusion is narrow. Learned relations are a calibration channel, not a
 replacement for geometry. The correct deployment is a hybrid: exact geometry
@@ -683,7 +695,8 @@ expert retraining does not improve accuracy.}
 
 Calibration is part of admission (Figure~\ref{fig:families}). Across three expert families, zero-shot vision
 accuracy is near chance (0.167--0.200), and one-shot calibration recovers
-0.900--1.000. Tactile remains limited by the tactile expert (0.067--0.100).
+0.900--1.000. Tactile remains limited: zero-shot 0.067--0.100, and one-shot
+calibration recovers it only to 0.325--0.400, still below vision.
 The shared space is a calibratable interface; it is not a coordinate system that
 all experts enter for free.
 
@@ -709,10 +722,12 @@ difference, not perception.}
 
 L2 replay uses the same detection stream and changes only the runtime variant
 (Figure~\ref{fig:detection-l2}). The full runtime
-retains 1.000 identity on the valid bundles; removing memory drops it to 0.827;
-removing the entity layer drops it to 0.270. Because the input is identical, the
-difference is attributable to the state layer. This is the L2 memory evidence
-that the S4-PSS demo cannot provide.
+retains 1.000 identity on the 19 valid bundles; removing memory drops it to
+0.827; removing the entity layer drops it to 0.270. Over all 33 bundles,
+including those without an identity trace, the full runtime is 0.576, so the
+ablation numbers are conditional on the valid subset. Because the input is
+identical within that subset, the difference is attributable to the state layer.
+This is the L2 memory evidence that the S4-PSS demo cannot provide.
 
 The S4-PSS variants tell a different story. The full, no-memory, and no-entity
 variants all succeed in 3/3 seeds, while no-relations fails 0/3. The task
@@ -759,16 +774,19 @@ support.
 Fair attribution reduces the re-ID gain to $+0.012$. The value of the explicit
 state layer is inspectability, rollback, and composition, not a higher score.
 This is why the report separates property and capability metrics. A paper that
-reported the raw $+0.081$ would be making a stronger architectural claim than
+reported the raw $+0.128$ would be making a stronger architectural claim than
 the data can support.
 
 \subsection{Learned relations calibrate, they do not replace geometry}
 
 The hybrid result is conditional. Learned relations help in the clear-diagonal
 regime they were trained on, and hurt on unseen aligned axes. Exact geometry
-remains the backbone. This is a general lesson for neurosymbolic systems: the
-learned component should be scoped to the distribution where it has evidence,
-and the symbolic component should own the cases where it is exact.
+remains the backbone. Once the fixed geometric dead zone is tuned to the local
+noise level it reaches 0.972, above the hybrid's 0.859, so the learned gate is
+not better than a tuned geometric one. This is a general lesson for
+neurosymbolic systems: the learned component should be scoped to the
+distribution where it has evidence, and the symbolic component should own the
+cases where it is exact.
 
 \subsection{Optimization is not always retraining}
 
@@ -808,16 +826,31 @@ compete on capability.
         (hot-swap, knowledge update) are not executed in the Isaac task. Bundle
         replay and runtime-level tests cover part of the gap, but a
         perception-driven L2 bundle is still needed.
-  \item \textbf{Limited expert families.} Only three same-width families are
-        connected. DINOv2, SqueezeNet, and WT-MM are not, because the projection
-        widths differ.
+  \item \textbf{Limited expert-family comparison.} Only three same-width
+        families enter the controlled E11 comparison. DINOv2, SqueezeNet, and
+        WT-MM are not part of that comparison because the projection widths
+        differ. This limitation applies to the family comparison, not to the
+        runtime implementation: DINOv2 is the default runtime encoder with its
+        own calibrated projection.
   \item \textbf{Reduced design.} The factorial design is reduced; L1 has five
-        seeds. The interactions between all factors are not measured.
+        seed files, of which the committed aggregate covers three. The
+        interactions between all factors are not measured.
   \item \textbf{Partial production integration.} TMS is wrapped around the
         production fact store but not migrated to every call site.
   \item \textbf{Protocol scope.} The protocol separates the factors it
         manipulates. It does not discover unknown confounders, and it is not a
         competitive benchmark.
+  \item \textbf{Task routing and cross-task calibration.} The routing study is
+        a controlled proxy result, not a capability result: three of four tasks
+        are saturated (best single F1 $1.000$), and the contact channels are
+        derived from the same contact force that defines the label. A
+        preregistered cross-task calibration-transfer arm did not clear its
+        bar: contact leave-one-task-out F1 fell from $0.647$ to $0.590$ at
+        $k=10$ and $0.563$ at $k=20$ (kill rule), while material rose from
+        $0.250$ to $1.000$ only on a saturated task with 18/126 positive
+        frames and ECE $0.340$. Zero-label quantile alignment failed on both
+        tasks ($0.242$ / $0.000$). Per-task calibration therefore remains
+        required, and routing stays opt-in.
   \item \textbf{Tail latency.} The L2 bundle violates the 10 ms bound on two of
         fourteen traces. A latency guard is needed.
 \end{itemize}

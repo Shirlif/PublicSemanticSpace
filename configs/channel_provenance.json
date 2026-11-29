@@ -1,0 +1,83 @@
+{
+  "contact": {
+    "gt_source": "MuJoCo contact normal force >= 1 N",
+    "gt_quantity_terms": ["contact force", "normal force", "contact"],
+    "used_for_capability_conclusion": true,
+    "claim_scope_note": "Contact is the only non-saturated task (best single 0.76), so it is the only result that could be promoted to capability evidence. It is marked as capability-designated and therefore fails the independence gate: force is the GT quantity and tactile/audio are derived from it.",
+    "channels": {
+      "force": {
+        "kind": "gt",
+        "note": "NoisyForceExtractor reads the MuJoCo contact force that defines the label, with sensor noise/dropout applied."
+      },
+      "tactile": {
+        "kind": "derived",
+        "derived_from": "contact force carried through synthetic tactile maps",
+        "note": "MutualTactileExtractor consumes the simulator tactile map, which is generated from the same contact."
+      },
+      "audio": {
+        "kind": "derived",
+        "derived_from": "contact force through an impact-transient proxy",
+        "note": "TaskAudioProxyExtractor differentiates the same noisy force series used by the force arm."
+      },
+      "geometry": {
+        "kind": "independent_sensor",
+        "note": "Scene-model pose gap between the pair; not sourced from the contact force, and weak on this task (F1 0.10)."
+      }
+    }
+  },
+  "distance": {
+    "gt_source": "clean scene pose gap <= 0.06 m (object centres minus radii)",
+    "gt_quantity_terms": ["scene pose", "pose gap", "object centres", "radii"],
+    "used_for_capability_conclusion": false,
+    "claim_scope_note": "Best single is 1.000 (headroom 0), so the task is saturated and any result is mechanism-only.",
+    "channels": {
+      "geometry": {
+        "kind": "oracle",
+        "note": "GeometryNearExtractor recomputes the label from the same scene_model poses and radii."
+      },
+      "vision": {
+        "kind": "independent_sensor",
+        "note": "Rendered depth plus instance segmentation; a different modality from the analytic pose gap."
+      }
+    }
+  },
+  "material": {
+    "gt_source": "declared hardness >= 0.65 applied as MuJoCo contact stiffness",
+    "gt_quantity_terms": ["contact stiffness", "contact duration", "penetration", "contact solver"],
+    "used_for_capability_conclusion": false,
+    "claim_scope_note": "Best single is 1.000 (headroom 0), so the task is saturated and any result is mechanism-only. All three channels are still same-source proxies of the contact mechanics that encode hardness.",
+    "channels": {
+      "audio": {
+        "kind": "derived",
+        "derived_from": "contact duration and impulse from the same contact solver",
+        "note": "Impact-sound proxy; no real audio is recorded."
+      },
+      "tactile": {
+        "kind": "derived",
+        "derived_from": "penetration depth and contact patch from the same contact solver",
+        "note": "Compliance proxy computed from MuJoCo penetration, not a real tactile sensor."
+      },
+      "force": {
+        "kind": "derived",
+        "derived_from": "peak contact force from the same contact solver",
+        "note": "Auxiliary channel; peak force mixes material with drop height."
+      }
+    }
+  },
+  "occlusion": {
+    "gt_source": "analytic ray/box visibility test from the camera to both pair endpoints",
+    "gt_quantity_terms": ["ray/box", "visibility", "frustum"],
+    "used_for_capability_conclusion": false,
+    "claim_scope_note": "Best single is 1.000 (headroom 0), so the task is saturated and any result is mechanism-only.",
+    "channels": {
+      "vision": {
+        "kind": "independent_sensor",
+        "note": "Rendered mask area relative to its peak; GT visibility is an analytic ray/box test, not the rendered mask."
+      },
+      "force": {
+        "kind": "independent_sensor",
+        "note": "Weak auxiliary cue from contact force; it cannot see the occluder and is independent of the visibility GT."
+      }
+    }
+  }
+}

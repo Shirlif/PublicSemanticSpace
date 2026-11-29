@@ -10,6 +10,12 @@ jobs:
     env:
       MUJOCO_GL: egl
       LIBGL_ALWAYS_SOFTWARE: "1"
+      # CI has no trained checkpoints. Runtime loaders fail fast on missing
+      # artifacts by default; the test harness opts back into the documented
+      # fallback so runtime layers can be constructed. Strict-mode behaviour is
+      # covered explicitly by tests/test_runtime_fallback.py (it clears this
+      # variable via monkeypatch).
+      PSS_ALLOW_FALLBACK: "1"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

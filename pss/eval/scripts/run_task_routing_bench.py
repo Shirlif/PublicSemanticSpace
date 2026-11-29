@@ -39,6 +39,7 @@ from pathlib import Path
 import numpy as np
 
 from pss._console import ensure_utf8
+from pss.eval.manifest import write_manifest
 from pss.events.model import ContactEvent, ContactEvidence
 from pss.events.segmenter import segment_signal, temporal_iou
 from pss.eval.task_routing_preregistration import (
@@ -1629,6 +1630,13 @@ def main(argv: list[str] | None = None) -> None:
         json.dumps(_jsonable(summary), ensure_ascii=False, indent=2), encoding="utf-8"
     )
     (out / "TASK_ROUTING_REPORT.md").write_text(_render_report(summary), encoding="utf-8")
+    write_manifest(
+        out,
+        seeds=seeds,
+        config={**dict(payload.get("config", {})), "render": not args.no_render},
+        inputs=[cache_path],
+        extra={"stages": stages, "n_rows": len(rows), "bars": BARS},
+    )
     print(f"[done] wrote {out}", flush=True)
 
 

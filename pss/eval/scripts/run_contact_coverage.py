@@ -49,6 +49,7 @@ from pathlib import Path
 import numpy as np
 
 from pss._console import ensure_utf8
+from pss.eval.manifest import write_manifest
 from pss.events import ContactConfig, evaluate_events, run_channel
 from pss.events.bench_api import ChannelExtractor
 from pss.events.extractors import ForceExtractor, GeometryExtractor
@@ -999,6 +1000,23 @@ def run(args) -> dict:
         json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     (out / "COVERAGE_REPORT.md").write_text(_render(payload), encoding="utf-8")
+    seeds = sorted(
+        {int(args.design_seed)}
+        | {int(s) for stage in ("coarse", "refine") for s in stage_seeds(stage)}
+    )
+    write_manifest(
+        out,
+        seeds=seeds,
+        config=dict(payload["config"]),
+        inputs=[],
+        extra={
+            "stage": payload["stage"],
+            "cal_cells": cal_cells,
+            "fusion_threshold": fusion_threshold,
+            "n_cells": len(cells),
+            "n_rows": len(all_rows),
+        },
+    )
     return payload
 
 

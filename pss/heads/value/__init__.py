@@ -43,13 +43,15 @@ class ValueHead:
         }
 
 
-from .learned import (  # noqa: E402
-    LearnedValueHead,
-    evaluate_rule_value,
-    evaluate_value_scorer,
-    load_learned_value_head,
-    train_learned_value_head,
-)
+# The learned head imports torch; resolve it lazily so the rule head (and the
+# package itself) imports with only numpy available.
+_LAZY = {
+    "LearnedValueHead": ".learned",
+    "evaluate_rule_value": ".learned",
+    "evaluate_value_scorer": ".learned",
+    "load_learned_value_head": ".learned",
+    "train_learned_value_head": ".learned",
+}
 
 __all__ = [
     "LearnedValueHead",
@@ -59,3 +61,18 @@ __all__ = [
     "load_learned_value_head",
     "train_learned_value_head",
 ]
+
+
+def __getattr__(name: str):
+    module_path = _LAZY.get(name)
+    if module_path is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    import importlib
+
+    value = getattr(importlib.import_module(module_path, __name__), name)
+    globals()[name] = value
+    return value
+
+
+def __dir__() -> list[str]:
+    return sorted(set(globals()) | set(_LAZY))

@@ -49,7 +49,11 @@ def test_rejection_is_recorded_and_falls_back(monkeypatch):
 
 
 def test_rejection_raises_when_fallback_disabled(monkeypatch):
+    monkeypatch.delenv(perception_mod.FALLBACK_ENV, raising=False)
     monkeypatch.setattr(perception_mod, "build_vision_encoder", _rejecting_builder)
+    monkeypatch.setattr(
+        perception_mod, "load_perception_models", lambda *a, **k: _models()
+    )
 
     with pytest.raises(ExpertValidationError, match="bad dim"):
         perception_mod.PerceptionService(
