@@ -230,4 +230,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    from pss.eval.manifest import auto_manifest
+
+    auto_manifest()
     main()

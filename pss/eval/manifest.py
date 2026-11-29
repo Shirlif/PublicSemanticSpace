@@ -23,15 +23,22 @@ Usage from a runner::
         inputs=[cache_path],
         extra={"stages": stages, "n_rows": len(rows)},
     )
+
+Legacy runners that write ``eval/results/<run>/`` themselves can call
+``auto_manifest()`` once at entry: it snapshots the result directory and writes
+a ``mode="auto"`` manifest for every new/changed top-level directory at exit.
+An explicit manifest written by the runner is never overwritten.
 """
 
 from __future__ import annotations
 
+import atexit
 import hashlib
 import json
 import platform
 import subprocess
 import sys
+import warnings
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Mapping
@@ -160,9 +167,128 @@ def write_manifest(
     return path
 
 
+def _parse_seeds(argv: list[str]) -> list[int] | None:
+    """Seeds from ``--seed N`` / ``--seeds a b c`` (``=`` forms included)."""
+    seeds: list[int] = []
+
+    def _add(parts: Iterable[str]) -> None:
+        for part in parts:
+            text = str(part).strip()
+            if not text:
+                continue
+            try:
+                seeds.append(int(text))
+            except ValueError:
+                continue
+
+    index = 0
+    while index < len(argv):
+        token = str(argv[index])
+        if token == "--seed" and index + 1 < len(argv):
+            _add(argv[index + 1 : index + 2])
+            index += 2
+            continue
+        if token.startswith("--seed="):
+            _add([token.split("=", 1)[1]])
+        elif token == "--seeds":
+            index += 1
+            while index < len(argv) and not str(argv[index]).startswith("-"):
+                _add(str(argv[index]).replace(",", " ").split())
+                index += 1
+            continue
+        elif token.startswith("--seeds="):
+            _add(token.split("=", 1)[1].replace(",", " ").split())
+        index += 1
+    # Preserve order, drop duplicates.
+    return list(dict.fromkeys(seeds)) or None
+
+
+def _snapshot_results(root: Path) -> dict[str, tuple[int, int]]:
+    """mtime_ns + size for each top-level directory under ``root``."""
+    snapshot: dict[str, tuple[int, int]] = {}
+    if not root.is_dir():
+        return snapshot
+    for entry in root.iterdir():
+        if not entry.is_dir():
+            continue
+        try:
+            stat = entry.stat()
+        except OSError:
+            continue
+        snapshot[entry.name] = (stat.st_mtime_ns, stat.st_size)
+    return snapshot
+
+
+def auto_manifest(*, argv: list[str] | None = None):
+    """Write ``mode="auto"`` manifests for new/changed result dirs at exit.
+
+    Call once at process entry.  ``eval/results/`` is snapshotted relative to
+    the current working directory; at ``atexit`` every top-level directory that
+    appeared or changed gets ``manifest.json`` unless one already exists.
+    Input hashes are not collected (``inputs=[]``), hence the ``auto`` marker.
+
+    Returns the finalizer (also registered with :mod:`atexit`) so tests and
+    long-lived tools can flush deterministically.  Any failure is warned about
+    and swallowed: provenance must never change a runner's exit code.
+    """
+    argv_list = list(sys.argv[1:] if argv is None else argv)
+    try:
+        root = Path("eval/results").resolve()
+        before = _snapshot_results(root)
+    except Exception as exc:  # pragma: no cover - filesystem edge
+        warnings.warn(
+            f"auto_manifest: could not snapshot eval/results: "
+            f"{type(exc).__name__}: {exc}",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+        return lambda: None
+
+    finished = {"done": False}
+
+    def finalize() -> None:
+        if finished["done"]:
+            return
+        finished["done"] = True
+        try:
+            if not root.is_dir():
+                return
+            after = _snapshot_results(root)
+            changed = sorted(
+                name for name, signature in after.items()
+                if before.get(name) != signature
+            )
+            for name in changed:
+                target = root / name / MANIFEST_NAME
+                if target.exists():
+                    # An explicit runner-written manifest wins.
+                    continue
+                manifest = build_manifest(
+                    seeds=_parse_seeds(argv_list),
+                    config={"argv": argv_list},
+                    inputs=[],
+                )
+                manifest["mode"] = "auto"
+                target.write_text(
+                    json.dumps(manifest, ensure_ascii=False, indent=2),
+                    encoding="utf-8",
+                )
+        except Exception as exc:
+            warnings.warn(
+                f"auto_manifest: could not write manifest: "
+                f"{type(exc).__name__}: {exc}",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+
+    atexit.register(finalize)
+    return finalize
+
+
 __all__ = [
     "MANIFEST_NAME",
     "MANIFEST_SCHEMA",
+    "auto_manifest",
     "build_manifest",
     "describe_input",
     "sha256_file",
