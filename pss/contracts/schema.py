@@ -107,6 +107,11 @@ class Relation:
 
     The summed ``fact`` vector is a lookup shortcut only. Never use it to
     recover the individual components: addition is not separable (9.2.3).
+
+    ``metadata`` is an extension channel for bridges to richer runtime
+    relations (edge type, origin, frame, ...).  It carries no vector data and
+    does not participate in ``validate`` or in the public-space contract
+    (``PUBLIC_DIM`` / normalisation / binding); it is a patch-level addition.
     """
 
     subject: str
@@ -115,6 +120,7 @@ class Relation:
     confidence: float = 1.0
     bound_parts: dict[str, np.ndarray] = field(default_factory=dict)
     fact: np.ndarray | None = None
+    metadata: dict = field(default_factory=dict)
 
     def validate(self) -> None:
         if not self.subject or not self.predicate or not self.object:

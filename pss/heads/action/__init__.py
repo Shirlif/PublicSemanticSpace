@@ -57,12 +57,14 @@ class ActionHead:
         )
 
 
-from .learned import (  # noqa: E402  (import after the interface definitions)
-    LearnedActionHead,
-    evaluate_head,
-    load_learned_action_head,
-    train_learned_action_head,
-)
+# The learned head imports torch and the MuJoCo scene builder.  Resolve it
+# lazily so importing the rule head (and ``pss.heads``) needs only numpy.
+_LAZY = {
+    "LearnedActionHead": ".learned",
+    "evaluate_head": ".learned",
+    "load_learned_action_head": ".learned",
+    "train_learned_action_head": ".learned",
+}
 
 __all__ = [
     "ActionHead",
@@ -72,3 +74,18 @@ __all__ = [
     "load_learned_action_head",
     "train_learned_action_head",
 ]
+
+
+def __getattr__(name: str):
+    module_path = _LAZY.get(name)
+    if module_path is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    import importlib
+
+    value = getattr(importlib.import_module(module_path, __name__), name)
+    globals()[name] = value
+    return value
+
+
+def __dir__() -> list[str]:
+    return sorted(set(globals()) | set(_LAZY))
