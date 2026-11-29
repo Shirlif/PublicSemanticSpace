@@ -1,0 +1,29 @@
+[
+  {
+    "adapter": "demo_platform.vision",
+    "bundle": "_external/demo_platform_bundle",
+    "frames": 200,
+    "modalities": [
+      "vision.detections",
+      "vision.rgb"
+    ],
+    "available_seen": [
+      "vision.detections",
+      "vision.rgb"
+    ],
+    "unavailable_emitted": [],
+    "missing_available": [
+      "vision.depth"
+    ],
+    "manifest_rejected": [],
+    "metric": "id_retention",
+    "native": 1.0,
+    "adapter_value": 1.0,
+    "metric_diff": 0.0,
+    "passed": true,
+    "notes": [
+      "vision path: native=1.000, adapter=1.000",
+      "available modalities not emitted by this adapter: ('vision.depth',)"
+    ]
+  }
+]

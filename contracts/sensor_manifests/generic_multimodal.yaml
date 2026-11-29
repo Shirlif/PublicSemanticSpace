@@ -1,0 +1,45 @@
+source: generic_multimodal
+platform: test / future platform
+robot: any
+version: "0.1"
+notes: >
+  Interface-only manifest for LiDAR, tactile and audio. A real platform should
+  copy this file, fill native_key/rate/calibration_ref, and implement the
+  corresponding adapter. Sim fields do not require calibration here.
+fields:
+  - modality: lidar.pointcloud
+    native_key: lidar.parquet
+    shape: "[N,3]"
+    dtype: float32
+    unit: m
+    frame: lidar
+    rate_hz: 10.0
+    calibration_ref: null
+    provenance: sim
+    fidelity: sim-mid
+    available: true
+    notes: Optional per-step point cloud; adapter returns empty when absent.
+  - modality: tactile
+    native_key: tactile.parquet
+    shape: per-taxel pressure / image
+    dtype: float32
+    unit: raw
+    frame: sensor
+    rate_hz: 30.0
+    calibration_ref: null
+    provenance: sim
+    fidelity: sim-mid
+    available: true
+    notes: Pressure array or tactile image reference; optional.
+  - modality: audio
+    native_key: audio_meta.parquet
+    shape: per-step waveform ref
+    dtype: mixed
+    unit: null
+    frame: microphone
+    rate_hz: 16000.0
+    calibration_ref: null
+    provenance: sim
+    fidelity: sim-mid
+    available: true
+    notes: Waveform/path metadata; optional.

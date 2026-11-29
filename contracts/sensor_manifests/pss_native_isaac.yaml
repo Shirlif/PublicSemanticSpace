@@ -1,0 +1,137 @@
+source: pss_native_isaac
+platform: Isaac Sim 5.1 / pss.isaac bundle
+robot: G1 / tabletop
+version: "1.0"
+notes: >
+  Descriptive catalog for bundles under bundles/dev. This is what the native
+  PSS Isaac path writes; it is not a requirement for other platforms.
+fields:
+  - modality: vision.rgb
+    native_key: obs_frames.image_ref
+    shape: HxWx3
+    dtype: uint8
+    unit: null
+    frame: camera
+    rate_hz: 10.0
+    calibration_ref: obs_frames.camera_pose
+    provenance: sim
+    fidelity: sim-high
+    available: true
+    notes: JPEG reference; image stored beside the bundle.
+  - modality: vision.depth
+    native_key: obs_frames.depth_ref
+    shape: HxW
+    dtype: float32
+    unit: m
+    frame: camera
+    rate_hz: 10.0
+    calibration_ref: obs_frames.camera_pose
+    provenance: sim
+    fidelity: sim-high
+    available: true
+  - modality: vision.detections
+    native_key: obs_detections.bbox_xyxy/pose_xyz/emb
+    shape: per-frame rows
+    dtype: mixed
+    unit: px/m
+    frame: camera/world
+    rate_hz: 10.0
+    calibration_ref: detect_meta.json
+    provenance: oracle
+    fidelity: sim-high
+    available: true
+    notes: oracle or frozen_real tier; emb may be empty for oracle.
+  - modality: proprio.joint
+    native_key: gt.q/qd/tau
+    shape: "[N]"
+    dtype: float64
+    unit: rad / rad_s / N_m
+    frame: robot
+    rate_hz: 120.0
+    calibration_ref: null
+    provenance: sim
+    fidelity: sim-high
+    available: true
+  - modality: proprio.ee_pose
+    native_key: obs_frames.ee_pose
+    shape: "[7]"
+    dtype: float64
+    unit: m / quat
+    frame: world
+    rate_hz: 10.0
+    calibration_ref: null
+    provenance: sim
+    fidelity: sim-high
+    available: true
+  - modality: proprio.imu
+    native_key: null
+    shape: null
+    dtype: null
+    unit: null
+    frame: null
+    rate_hz: null
+    calibration_ref: null
+    provenance: unknown
+    fidelity: unavailable
+    available: false
+    notes: Native PSS Isaac bundle has no IMU stream.
+  - modality: contact
+    native_key: gt.contact_points/net_force_n
+    shape: per-step rows
+    dtype: mixed
+    unit: m / N
+    frame: world
+    rate_hz: 120.0
+    calibration_ref: null
+    provenance: sim
+    fidelity: sim-mid
+    available: true
+    notes: MuJoCo/PhysX contact export; not a real force/torque sensor.
+  - modality: annotation.relations
+    native_key: gt.relations
+    shape: per-step list
+    dtype: string
+    unit: null
+    frame: world
+    rate_hz: 120.0
+    calibration_ref: null
+    provenance: oracle
+    fidelity: sim-high
+    available: true
+    notes: GT relation strings; used only for scoring.
+  - modality: tactile
+    native_key: null
+    shape: null
+    dtype: null
+    unit: null
+    frame: null
+    rate_hz: null
+    calibration_ref: null
+    provenance: unknown
+    fidelity: unavailable
+    available: false
+    notes: Native PSS Isaac path has no tactile stream.
+  - modality: audio
+    native_key: null
+    shape: null
+    dtype: null
+    unit: null
+    frame: null
+    rate_hz: null
+    calibration_ref: null
+    provenance: unknown
+    fidelity: unavailable
+    available: false
+    notes: No audio stream.
+  - modality: lidar.pointcloud
+    native_key: null
+    shape: null
+    dtype: null
+    unit: null
+    frame: null
+    rate_hz: null
+    calibration_ref: null
+    provenance: unknown
+    fidelity: unavailable
+    available: false
+    notes: Not produced by the native PSS Isaac bundle.

@@ -1,0 +1,250 @@
+{
+  "root": "bundles\\p2_sim\\dev\\s3_relations_ood",
+  "pattern": "**/obs_detections.parquet",
+  "n_bundles": 5,
+  "variants": [
+    "full",
+    "no_memory",
+    "no_relations"
+  ],
+  "rows": [
+    {
+      "bundle": "66399bd6\\seed0",
+      "group": "66399bd6",
+      "variant": "full",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 170.0,
+      "latency_p95_ms": 2.5924949994077897
+    },
+    {
+      "bundle": "66399bd6\\seed0",
+      "group": "66399bd6",
+      "variant": "no_memory",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 170.0,
+      "latency_p95_ms": 2.4540799979149597
+    },
+    {
+      "bundle": "66399bd6\\seed0",
+      "group": "66399bd6",
+      "variant": "no_relations",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 0.0,
+      "latency_p95_ms": 1.5118799983611098
+    },
+    {
+      "bundle": "66399bd6\\seed1",
+      "group": "66399bd6",
+      "variant": "full",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 170.0,
+      "latency_p95_ms": 2.5669150010799053
+    },
+    {
+      "bundle": "66399bd6\\seed1",
+      "group": "66399bd6",
+      "variant": "no_memory",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 170.0,
+      "latency_p95_ms": 2.743155002099228
+    },
+    {
+      "bundle": "66399bd6\\seed1",
+      "group": "66399bd6",
+      "variant": "no_relations",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 0.0,
+      "latency_p95_ms": 1.5981699976691741
+    },
+    {
+      "bundle": "66399bd6\\seed2",
+      "group": "66399bd6",
+      "variant": "full",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 170.0,
+      "latency_p95_ms": 2.5204699973983224
+    },
+    {
+      "bundle": "66399bd6\\seed2",
+      "group": "66399bd6",
+      "variant": "no_memory",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 170.0,
+      "latency_p95_ms": 2.7710649988875957
+    },
+    {
+      "bundle": "66399bd6\\seed2",
+      "group": "66399bd6",
+      "variant": "no_relations",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 0.0,
+      "latency_p95_ms": 1.4381450062501242
+    },
+    {
+      "bundle": "66399bd6\\seed3",
+      "group": "66399bd6",
+      "variant": "full",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 170.0,
+      "latency_p95_ms": 2.228229998945608
+    },
+    {
+      "bundle": "66399bd6\\seed3",
+      "group": "66399bd6",
+      "variant": "no_memory",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 170.0,
+      "latency_p95_ms": 2.6849200043216106
+    },
+    {
+      "bundle": "66399bd6\\seed3",
+      "group": "66399bd6",
+      "variant": "no_relations",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 0.0,
+      "latency_p95_ms": 1.412965001509292
+    },
+    {
+      "bundle": "66399bd6\\seed4",
+      "group": "66399bd6",
+      "variant": "full",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 170.0,
+      "latency_p95_ms": 2.9360050026298263
+    },
+    {
+      "bundle": "66399bd6\\seed4",
+      "group": "66399bd6",
+      "variant": "no_memory",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 170.0,
+      "latency_p95_ms": 2.4071300016657915
+    },
+    {
+      "bundle": "66399bd6\\seed4",
+      "group": "66399bd6",
+      "variant": "no_relations",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 0.0,
+      "latency_p95_ms": 1.4236800016078632
+    }
+  ],
+  "summary": {
+    "full": {
+      "n": 5,
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 170.0,
+      "latency_p95_ms": 2.5688229998922902
+    },
+    "no_memory": {
+      "n": 5,
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 170.0,
+      "latency_p95_ms": 2.612070000977837
+    },
+    "no_relations": {
+      "n": 5,
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 0.0,
+      "latency_p95_ms": 1.4769680010795128
+    }
+  },
+  "groups": {
+    "66399bd6": {
+      "full": {
+        "n": 5,
+        "id_retention": 1.0,
+        "id_switches": 0.0,
+        "reappearance_rate": 1.0,
+        "facts_mean": 0.0,
+        "relations_mean": 170.0
+      },
+      "no_memory": {
+        "n": 5,
+        "id_retention": 1.0,
+        "id_switches": 0.0,
+        "reappearance_rate": 1.0,
+        "facts_mean": 0.0,
+        "relations_mean": 170.0
+      },
+      "no_relations": {
+        "n": 5,
+        "id_retention": 1.0,
+        "id_switches": 0.0,
+        "reappearance_rate": 1.0,
+        "facts_mean": 0.0,
+        "relations_mean": 0.0
+      }
+    }
+  },
+  "generated": "2026-11-29 16:44:40 UTC"
+}

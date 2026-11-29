@@ -34,6 +34,7 @@ def cost_suite(bundles_root: str | Path, suite: str) -> dict[str, Any]:
         },
         "entities_mean": float(trace["entities_n"].mean()),
         "facts_mean": float(trace["facts_n"].mean()),
+        "relations_mean": float(trace["relations_n"].mean()) if "relations_n" in trace else 0.0,
         "expansions_mean": float(trace["expansions"].mean()),
         "memory_footprint_mb": None,
         "tokens": 0,
@@ -57,6 +58,7 @@ def write_costcard(report: dict[str, Any], out_dir: str | Path) -> tuple[Path, P
         f"- latency p95: {report['latency_ms']['p95']:.3f} ms",
         f"- entities mean: {report['entities_mean']:.2f}",
         f"- facts mean: {report['facts_mean']:.2f}",
+        f"- relations mean: {report['relations_mean']:.2f}",
         f"- memory footprint: {report['memory_footprint_mb']}",
         f"- tokens: {report['tokens']}",
     ]

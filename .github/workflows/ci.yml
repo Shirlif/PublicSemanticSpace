@@ -33,6 +33,8 @@ jobs:
           pip install scikit-learn scipy cryptography opencv-python-headless pyzmq hypothesis pytest
       - name: Tests
         run: python -m pytest
+      - name: Adapter conformance
+        run: make adapter-conformance
       - name: System probe and scorecard
         run: |
           python -m pss.eval.system_probe --seeds 0 1 2 --out eval/results/system_probe

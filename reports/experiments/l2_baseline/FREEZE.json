@@ -1,0 +1,268 @@
+{
+  "frozen_utc": "2026-11-29T15:08:32Z",
+  "git_head": "440d6a2293534910638f81221578d018f22464dc",
+  "git_dirty": true,
+  "python": "3.13.7 (tags/v3.13.7:bcee1c3, Aug 14 2025, 14:15:11) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "n_bundles_manifests": 33,
+  "valid_bundles": 19,
+  "outputs": {
+    "reports/experiments/l2_baseline/metrics.json": "1ad6cd2ec1c9f6cf892aa64526b14bdebe5f8cf2de8864a23cfd58e3186c056e",
+    "reports/experiments/l2_baseline/REPORT.md": "30409d4e93a404ce3a93fa7bd559a0d9611018df54e0fbf9e22ffda442ca898b",
+    "reports/experiments/l2_baseline/baseline.csv": "43d5743d78b4892bfec645a50c98b692a069c7d1fd034a35a67414cee5796271",
+    "reports/experiments/l2_baseline/bootstrap.json": "60f88ce24a2dcef5fa90cd991416164ca8a8418cee3decdd8e63feb9452240d1",
+    "reports/experiments/l2_baseline/s4_task_events.csv": "dde0975a9c1a23098f0b148ea0fded00929843119ffc3573c6d6aab101f355d5",
+    "reports/experiments/l2_baseline/D1_summary.md": "6ff5dcdc3bb35d0eabdf069d412657f29325b397cd86a31aa392f7e1b229cfaa",
+    "reports/experiments/l2_baseline/zero_signal_audit.md": "50982d10f78ae2bd5ab62ac9a67f4b4cf4f256e06e09c5735b52abd6b490629c",
+    "reports/experiments/l2_baseline/s1_occlusion_20/metrics.json": "0378b9025cb4167ac1cdabad633221a25fcdf7ee0af0314a33bb57c44e41db94",
+    "reports/experiments/l2_baseline/s1_occlusion_20/REPORT.md": "267231474c546e5f9f1d02191b0e101d1952cacd35f165df30abd860fc6c4067",
+    "reports/experiments/l2_baseline/s6_memory/metrics.json": "e26249d101a69ddb893c2ef48af4460b8ebf0fe99ffcdb760bc77ae366d18880",
+    "reports/experiments/l2_baseline/s6_memory/REPORT.md": "9484eafa320d7c4a354465b37529b423e4738f7100580225a7940bce04699b15",
+    "reports/experiments/l2_baseline/s3_relations_ood/metrics.json": "5306884ab9c9cb6512d73c7709d7a7774fd30a0f50a0fd7fbbe0a0e4a67b99bf",
+    "reports/experiments/l2_baseline/s3_relations_ood/REPORT.md": "ea30cc7dcc699adc27828f6cfe9bfad8c842ff72be35abeb05a9d90af87ae434",
+    "docs/experiments/PSS-L2-Baseline-Report.md": "8bf5a542af781552f1ad74dfa925b33c7b0646f828b94603b2fa9352b1002e60",
+    "docs/plans/PSS-L2-\u57fa\u7ebf\u5b9e\u9a8c\u8ba1\u5212.md": "928bc01bbdb3b1b4c255200c2b315e1d12f5f101f79e67485caf0c2119de5505"
+  },
+  "code": {
+    "pss/detect/replay.py": "a397961024fcc66617358a319c29e49fb8691bc42340c7e5356e4d67aaedb3d4",
+    "pss/detect/session_replay.py": "5224c6dcccf1e46b10d5dea6ed903a8aa04e9160c46dbf565d13a3d992a2cbb5",
+    "pss/isaac/bundle.py": "6ffb144862f4194351f8a686ed987f059d389beebb9d9d97f38dfb67d4770cd4",
+    "pss/eval/scripts/run_gap_l2_memory.py": "def0ef81e13d271158fb4512c5d0e3540b1a0e44ae64aaeb0ce1881b98657c3a",
+    "pss/metrics/cost.py": "6d67ce6e250701779eb6955759d8a886d642ad83724fe06ffbe26ffebcf920e1",
+    "tests/test_relation_replay.py": "0dd79b19b3a2596898f8e903a6574c915723a77167b23d176df5840230f2488e"
+  },
+  "modified_worktree_entries": [],
+  "inputs": [
+    {
+      "bundle": "bundles/dev/g1_load/76a1659b/seed0",
+      "manifest_sha256": "77cac468397aa8e35d3b8875f8d5b50faf8a1f01c351234e9d5a0f6451a8d4da",
+      "spec_id": "g1_load_v1",
+      "spec_hash": "sha256:76a1659bd0c184fc769bd292d27fc1e506976fdb646b3d55739002306fff2014",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s1_camera_motion/b4bb5f0e/seed0",
+      "manifest_sha256": "c03d43293d56d0a876f704cc2484134ffc5919d0a305a5b28b84c251e010f66d",
+      "spec_id": "s1_camera_motion_v1",
+      "spec_hash": "sha256:b4bb5f0ef7cfa22152e853a76ef3ac4e9ad500824a19cee7505cb411bf06dc5d",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s1_camera_oracle/b4bb5f0e/seed0",
+      "manifest_sha256": "b1c2b1823c1fa0582db7056e2e16c35a640656ffffe0e51a35a019c4b36fb024",
+      "spec_id": "s1_camera_motion_v1",
+      "spec_hash": "sha256:b4bb5f0ef7cfa22152e853a76ef3ac4e9ad500824a19cee7505cb411bf06dc5d",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s1_camera_real/b4bb5f0e/seed0",
+      "manifest_sha256": "82eaa5822f80e4d97d8a3823cd4f504619abf0a96a04df572b0f8d47c006b184",
+      "spec_id": "s1_camera_motion_v1",
+      "spec_hash": "sha256:b4bb5f0ef7cfa22152e853a76ef3ac4e9ad500824a19cee7505cb411bf06dc5d",
+      "detector_tier": "frozen_real"
+    },
+    {
+      "bundle": "bundles/dev/s1_hard/37f0c8b8/seed0",
+      "manifest_sha256": "b1d3e5c6aaf24763f01337be431dee6d1aeab7456a7799485ada01b1766ef947",
+      "spec_id": "s1_hard_v1",
+      "spec_hash": "sha256:37f0c8b8b823b56aaaa8a4dc1a0c1873934f925c4e56e2158c7ed5f6e7ca286f",
+      "detector_tier": "frozen_real"
+    },
+    {
+      "bundle": "bundles/dev/s1_occlusion/16ea9f38/seed0",
+      "manifest_sha256": "fee5cc0582e839f0e0182dafb2114d6077a4b7ba53d2a9d3b4016d5123e93128",
+      "spec_id": "s1_occlusion_v1",
+      "spec_hash": "sha256:16ea9f38d590e00f3a795180dd411e5a3f4f0e6d1ba1c83d3ab9bbeb53e9ca2d",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s1_occlusion_20/18c18c5e/seed0",
+      "manifest_sha256": "f3991019bd3de5bcba73545d71811ae9d66e150e614f2c67c870f3b8290b5012",
+      "spec_id": "s1_occlusion_20_v1",
+      "spec_hash": "sha256:18c18c5e10faaee4bde1b3d5da53a49b06ddf663cd80ef22934b126a4c5d05af",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s1_occlusion_20/18c18c5e/seed1",
+      "manifest_sha256": "bf93570d67210c2b3f9507e4dbb0e313ca369cf4bb938e6b63d96ec09a6977a1",
+      "spec_id": "s1_occlusion_20_v1",
+      "spec_hash": "sha256:18c18c5e10faaee4bde1b3d5da53a49b06ddf663cd80ef22934b126a4c5d05af",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s1_occlusion_20/18c18c5e/seed2",
+      "manifest_sha256": "de12e61a16cedcbf90b0f6f665e0597ba66361f1e99c3190035be99b3cf97162",
+      "spec_id": "s1_occlusion_20_v1",
+      "spec_hash": "sha256:18c18c5e10faaee4bde1b3d5da53a49b06ddf663cd80ef22934b126a4c5d05af",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s1_occlusion_20/18c18c5e/seed3",
+      "manifest_sha256": "9d99fcdc5ef62052a989e3e15ced47f303306a9a1a2544178c1d5ed35690390e",
+      "spec_id": "s1_occlusion_20_v1",
+      "spec_hash": "sha256:18c18c5e10faaee4bde1b3d5da53a49b06ddf663cd80ef22934b126a4c5d05af",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s1_occlusion_20/18c18c5e/seed4",
+      "manifest_sha256": "9669392a5a2bfbb208610f2b1042a2c0176e5ce717705ae2a9fab8bdafab0e21",
+      "spec_id": "s1_occlusion_20_v1",
+      "spec_hash": "sha256:18c18c5e10faaee4bde1b3d5da53a49b06ddf663cd80ef22934b126a4c5d05af",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s1_occlusion_noisy/16ea9f38/seed0",
+      "manifest_sha256": "ed8ea2e3988e797dafc8ae8789ba2ea861b17889777b00ab7a5a0cda8692c9b9",
+      "spec_id": "s1_occlusion_v1",
+      "spec_hash": "sha256:16ea9f38d590e00f3a795180dd411e5a3f4f0e6d1ba1c83d3ab9bbeb53e9ca2d",
+      "detector_tier": "noisy"
+    },
+    {
+      "bundle": "bundles/dev/s1_occlusion_oracle/16ea9f38/seed0",
+      "manifest_sha256": "207fae4aedafa18207e9abd5cb2aec256653bfce96a3d8765441072ac0ecd2ab",
+      "spec_id": "s1_occlusion_v1",
+      "spec_hash": "sha256:16ea9f38d590e00f3a795180dd411e5a3f4f0e6d1ba1c83d3ab9bbeb53e9ca2d",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s1_occlusion_real/16ea9f38/seed0",
+      "manifest_sha256": "20435acf46e82e583ac7a6306334067c1a851b5847a071440991cd3b347b67ce",
+      "spec_id": "s1_occlusion_v1",
+      "spec_hash": "sha256:16ea9f38d590e00f3a795180dd411e5a3f4f0e6d1ba1c83d3ab9bbeb53e9ca2d",
+      "detector_tier": "frozen_real"
+    },
+    {
+      "bundle": "bundles/dev/s2_twins/3d49ce1b/seed0",
+      "manifest_sha256": "c7d3e418ec8603dd1e41c00b9a0408355a7cee1807cd6d6d4bacfb7e49d1ac4b",
+      "spec_id": "s2_twins_v1",
+      "spec_hash": "sha256:3d49ce1bca786b2706c80cf76d7723c8d563c33d04c7b2351616913ea0bfdd18",
+      "detector_tier": "frozen_real"
+    },
+    {
+      "bundle": "bundles/dev/s2_twins_oracle/3d49ce1b/seed0",
+      "manifest_sha256": "6036ba7814da1d0ed12af4f8d083b8029c6474f3d11c1433b3eb2791b20d7433",
+      "spec_id": "s2_twins_v1",
+      "spec_hash": "sha256:3d49ce1bca786b2706c80cf76d7723c8d563c33d04c7b2351616913ea0bfdd18",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s3_relations_ood/66399bd6/seed0",
+      "manifest_sha256": "5b2923958eb4f38b2b723cbf04d08916c9e864471a71afec4fef67f8a19c85c7",
+      "spec_id": "s3_relations_ood_v1",
+      "spec_hash": "sha256:66399bd63c157360f6d998f722be989aa01c0492d6261a7b84d470bf78d1ec57",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s4_g1_pick_place/fbfcc066/base_disturb/seed0",
+      "manifest_sha256": "925678450831ce1d3eb7d9d544876ea0110c09c437885609272c3b8680a2c939",
+      "spec_id": "s4_g1_pick_place_v1",
+      "spec_hash": "sha256:fbfcc066509e1d22b1d032e70eca86b43174fb5601e8126319e09ecb1f376100",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s4_g1_pick_place/fbfcc066/camera_dropout/seed0",
+      "manifest_sha256": "564b95d572c9a25e95561ea419dfeba83abff10ddfab50f189f5f8caa6b01c80",
+      "spec_id": "s4_g1_pick_place_v1",
+      "spec_hash": "sha256:fbfcc066509e1d22b1d032e70eca86b43174fb5601e8126319e09ecb1f376100",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s4_g1_pick_place/fbfcc066/grasp_slip/seed0",
+      "manifest_sha256": "bd98568f3b23d90c4c54187beca048a21fd2b854ee5d94d4cb6defa97e57c78e",
+      "spec_id": "s4_g1_pick_place_v1",
+      "spec_hash": "sha256:fbfcc066509e1d22b1d032e70eca86b43174fb5601e8126319e09ecb1f376100",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s4_g1_pick_place/fbfcc066/joint_limit/seed0",
+      "manifest_sha256": "cb1f6c2ccba409897daca0f47aefd4a17567c41e695349c6d62630f4860e7305",
+      "spec_id": "s4_g1_pick_place_v1",
+      "spec_hash": "sha256:fbfcc066509e1d22b1d032e70eca86b43174fb5601e8126319e09ecb1f376100",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s4_g1_pick_place/fbfcc066/lighting_shock/seed0",
+      "manifest_sha256": "5bd36214190574dcc3b5621d7e016a9e408cb0376d000f7a88f7b338efa6f5b1",
+      "spec_id": "s4_g1_pick_place_v1",
+      "spec_hash": "sha256:fbfcc066509e1d22b1d032e70eca86b43174fb5601e8126319e09ecb1f376100",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s4_g1_pick_place/fbfcc066/none/seed0",
+      "manifest_sha256": "7421d0bde3340a9dadfdad06c67abc63a0b8496314abc3ba4910edb922fd0daf",
+      "spec_id": "s4_g1_pick_place_v1",
+      "spec_hash": "sha256:fbfcc066509e1d22b1d032e70eca86b43174fb5601e8126319e09ecb1f376100",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s4_g1_pick_place/fbfcc066/object_relocate/seed0",
+      "manifest_sha256": "38e0b8d3a5dfcf7dfc300bd2cc319186c268fd55434e783ef134380a4b2083cb",
+      "spec_id": "s4_g1_pick_place_v1",
+      "spec_hash": "sha256:fbfcc066509e1d22b1d032e70eca86b43174fb5601e8126319e09ecb1f376100",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s4_g1_pick_place/fbfcc066/object_remove/seed0",
+      "manifest_sha256": "a8315a9fbb5b6346446008e05cd7b185e08c8262debadf2cdcbcd412b511a007",
+      "spec_id": "s4_g1_pick_place_v1",
+      "spec_hash": "sha256:fbfcc066509e1d22b1d032e70eca86b43174fb5601e8126319e09ecb1f376100",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s4_g1_pick_place/fbfcc066/occlusion_insert/seed0",
+      "manifest_sha256": "2ce6ff05bd7b2d78ccfbb1c5c76905e86e9c25fe1d22ac48a214f357a782a36b",
+      "spec_id": "s4_g1_pick_place_v1",
+      "spec_hash": "sha256:fbfcc066509e1d22b1d032e70eca86b43174fb5601e8126319e09ecb1f376100",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s4_g1_pick_place/fbfcc066/path_blocked/seed0",
+      "manifest_sha256": "7ee1d12bd6f94de5e09ea73d41b37ef22dee051e57fb05c21704871c53dc7d2d",
+      "spec_id": "s4_g1_pick_place_v1",
+      "spec_hash": "sha256:fbfcc066509e1d22b1d032e70eca86b43174fb5601e8126319e09ecb1f376100",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s4_g1_pick_place/fbfcc066/twin_swap/seed0",
+      "manifest_sha256": "1c537a8f55378ad56ab27fe3cd4b0a68f7dccfb7ccc9ea388b54dd44b0658574",
+      "spec_id": "s4_g1_pick_place_v1",
+      "spec_hash": "sha256:fbfcc066509e1d22b1d032e70eca86b43174fb5601e8126319e09ecb1f376100",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s6_memory/ae566231/seed0/ep0",
+      "manifest_sha256": "f9d1ced68641220ba4431ece28dc828a581442be45c0e49d44d0b3501133bd3a",
+      "spec_id": "s6_memory_v1",
+      "spec_hash": "sha256:ae56623127d7f0b1bd530416fd050014024dcc11791e7922c9dd7870cd99b0ea",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s6_memory/ae566231/seed0/ep1",
+      "manifest_sha256": "9832ac873dcde1827a480cc9c30bf5f7931ea76654afb83264849d9c5aebc657",
+      "spec_id": "s6_memory_v1",
+      "spec_hash": "sha256:ae56623127d7f0b1bd530416fd050014024dcc11791e7922c9dd7870cd99b0ea",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s6_memory/ae566231/seed0/ep2",
+      "manifest_sha256": "b5d332a73023f29f2c16b219806a6ec635a287b2e9000cb6f9ed5ca3565b71b1",
+      "spec_id": "s6_memory_v1",
+      "spec_hash": "sha256:ae56623127d7f0b1bd530416fd050014024dcc11791e7922c9dd7870cd99b0ea",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s6_memory/ae566231/seed0/ep3",
+      "manifest_sha256": "a1db3e715f9c5d5c578c929cce5163414d1ee2251ce5e3ab20feda7c852ba66d",
+      "spec_id": "s6_memory_v1",
+      "spec_hash": "sha256:ae56623127d7f0b1bd530416fd050014024dcc11791e7922c9dd7870cd99b0ea",
+      "detector_tier": "oracle"
+    },
+    {
+      "bundle": "bundles/dev/s6_memory/ae566231/seed0/ep4",
+      "manifest_sha256": "e69511690c385dde40ca22141ff7465bd49f03fa0133f9addd8aa83a8dfbeafa",
+      "spec_id": "s6_memory_v1",
+      "spec_hash": "sha256:ae56623127d7f0b1bd530416fd050014024dcc11791e7922c9dd7870cd99b0ea",
+      "detector_tier": "oracle"
+    }
+  ]
+}

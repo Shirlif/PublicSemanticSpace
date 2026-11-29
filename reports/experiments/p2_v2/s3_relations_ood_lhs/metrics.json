@@ -1,0 +1,250 @@
+{
+  "root": "bundles\\p2_sim_v2\\dev\\s3_relations_ood_lhs",
+  "pattern": "**/obs_detections.parquet",
+  "n_bundles": 5,
+  "variants": [
+    "full",
+    "no_memory",
+    "no_relations"
+  ],
+  "rows": [
+    {
+      "bundle": "9818fc6f\\seed0",
+      "group": "9818fc6f",
+      "variant": "full",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 174.0,
+      "latency_p95_ms": 2.346345001933514
+    },
+    {
+      "bundle": "9818fc6f\\seed0",
+      "group": "9818fc6f",
+      "variant": "no_memory",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 174.0,
+      "latency_p95_ms": 2.4261100024887123
+    },
+    {
+      "bundle": "9818fc6f\\seed0",
+      "group": "9818fc6f",
+      "variant": "no_relations",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 0.0,
+      "latency_p95_ms": 1.5371900000900494
+    },
+    {
+      "bundle": "9818fc6f\\seed1",
+      "group": "9818fc6f",
+      "variant": "full",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 174.0,
+      "latency_p95_ms": 2.4126050015183864
+    },
+    {
+      "bundle": "9818fc6f\\seed1",
+      "group": "9818fc6f",
+      "variant": "no_memory",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 174.0,
+      "latency_p95_ms": 2.4445199993351707
+    },
+    {
+      "bundle": "9818fc6f\\seed1",
+      "group": "9818fc6f",
+      "variant": "no_relations",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 0.0,
+      "latency_p95_ms": 1.306589999148855
+    },
+    {
+      "bundle": "9818fc6f\\seed2",
+      "group": "9818fc6f",
+      "variant": "full",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 162.0,
+      "latency_p95_ms": 2.4551800004701363
+    },
+    {
+      "bundle": "9818fc6f\\seed2",
+      "group": "9818fc6f",
+      "variant": "no_memory",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 162.0,
+      "latency_p95_ms": 2.5673400006780858
+    },
+    {
+      "bundle": "9818fc6f\\seed2",
+      "group": "9818fc6f",
+      "variant": "no_relations",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 0.0,
+      "latency_p95_ms": 1.2101650001568487
+    },
+    {
+      "bundle": "9818fc6f\\seed3",
+      "group": "9818fc6f",
+      "variant": "full",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 170.0,
+      "latency_p95_ms": 3.069849999519647
+    },
+    {
+      "bundle": "9818fc6f\\seed3",
+      "group": "9818fc6f",
+      "variant": "no_memory",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 170.0,
+      "latency_p95_ms": 2.3953799973241985
+    },
+    {
+      "bundle": "9818fc6f\\seed3",
+      "group": "9818fc6f",
+      "variant": "no_relations",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 0.0,
+      "latency_p95_ms": 1.3708449983823812
+    },
+    {
+      "bundle": "9818fc6f\\seed4",
+      "group": "9818fc6f",
+      "variant": "full",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 164.0,
+      "latency_p95_ms": 2.784470002370653
+    },
+    {
+      "bundle": "9818fc6f\\seed4",
+      "group": "9818fc6f",
+      "variant": "no_memory",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 164.0,
+      "latency_p95_ms": 2.3754350026138122
+    },
+    {
+      "bundle": "9818fc6f\\seed4",
+      "group": "9818fc6f",
+      "variant": "no_relations",
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "slot_purity": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 0.0,
+      "latency_p95_ms": 1.2594049992912915
+    }
+  ],
+  "summary": {
+    "full": {
+      "n": 5,
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 168.8,
+      "latency_p95_ms": 2.6136900011624675
+    },
+    "no_memory": {
+      "n": 5,
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 168.8,
+      "latency_p95_ms": 2.4417570004879963
+    },
+    "no_relations": {
+      "n": 5,
+      "id_retention": 1.0,
+      "id_switches": 0.0,
+      "reappearance_rate": 1.0,
+      "facts_mean": 0.0,
+      "relations_mean": 0.0,
+      "latency_p95_ms": 1.3368389994138852
+    }
+  },
+  "groups": {
+    "9818fc6f": {
+      "full": {
+        "n": 5,
+        "id_retention": 1.0,
+        "id_switches": 0.0,
+        "reappearance_rate": 1.0,
+        "facts_mean": 0.0,
+        "relations_mean": 168.8
+      },
+      "no_memory": {
+        "n": 5,
+        "id_retention": 1.0,
+        "id_switches": 0.0,
+        "reappearance_rate": 1.0,
+        "facts_mean": 0.0,
+        "relations_mean": 168.8
+      },
+      "no_relations": {
+        "n": 5,
+        "id_retention": 1.0,
+        "id_switches": 0.0,
+        "reappearance_rate": 1.0,
+        "facts_mean": 0.0,
+        "relations_mean": 0.0
+      }
+    }
+  },
+  "generated": "2026-11-29 17:26:34 UTC"
+}

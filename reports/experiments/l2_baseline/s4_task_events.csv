@@ -1,0 +1,12 @@
+fault,obs_frames,gt_frames,actions,events,event_kinds,task_success,steps,wall_s
+base_disturb,13,26,4,2,"fault_injected,task_end",True,147,3.646713972091675
+camera_dropout,13,26,4,2,"fault_injected,task_end",True,147,3.686103105545044
+grasp_slip,13,26,4,3,"fault_injected,task_end",True,147,3.1740894317626953
+joint_limit,13,26,4,2,"fault_injected,task_end",True,147,1.1020586490631104
+lighting_shock,13,26,4,2,"fault_injected,task_end",True,147,3.3637349605560303
+none,13,26,4,1,task_end,True,147,3.5491549968719482
+object_relocate,26,52,4,2,"fault_injected,task_end",True,311,6.804033994674683
+object_remove,49,98,3,2,"fault_injected,task_end",False,585,9.068279027938843
+occlusion_insert,13,26,4,2,"fault_injected,task_end",True,151,4.218388795852661
+path_blocked,13,26,4,2,"fault_injected,task_end",True,147,1.1271514892578125
+twin_swap,18,36,4,2,"fault_injected,task_end",True,214,5.2108025550842285

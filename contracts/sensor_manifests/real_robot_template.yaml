@@ -1,0 +1,108 @@
+source: real_robot_template
+platform: fill per platform
+robot: fill per robot
+version: "0.1"
+notes: >
+  Template for a real robot. Every field is marked unavailable until the
+  platform owner fills native_key, rate, calibration_ref and provenance. Do not
+  treat this as a requirement that the robot must provide all modalities.
+fields:
+  - modality: vision.rgb
+    native_key: fill
+    shape: null
+    dtype: null
+    unit: null
+    frame: null
+    rate_hz: null
+    calibration_ref: fill
+    provenance: real
+    fidelity: unavailable
+    available: false
+  - modality: vision.depth
+    native_key: fill
+    shape: null
+    dtype: null
+    unit: null
+    frame: null
+    rate_hz: null
+    calibration_ref: fill
+    provenance: real
+    fidelity: unavailable
+    available: false
+  - modality: proprio.joint
+    native_key: fill
+    shape: null
+    dtype: null
+    unit: null
+    frame: null
+    rate_hz: null
+    calibration_ref: fill
+    provenance: real
+    fidelity: unavailable
+    available: false
+  - modality: proprio.imu
+    native_key: fill
+    shape: null
+    dtype: null
+    unit: null
+    frame: null
+    rate_hz: null
+    calibration_ref: fill
+    provenance: real
+    fidelity: unavailable
+    available: false
+  - modality: force.wrench
+    native_key: fill
+    shape: null
+    dtype: null
+    unit: null
+    frame: null
+    rate_hz: null
+    calibration_ref: fill
+    provenance: real
+    fidelity: unavailable
+    available: false
+  - modality: contact
+    native_key: fill
+    shape: null
+    dtype: null
+    unit: null
+    frame: null
+    rate_hz: null
+    calibration_ref: fill
+    provenance: real
+    fidelity: unavailable
+    available: false
+  - modality: tactile
+    native_key: fill
+    shape: null
+    dtype: null
+    unit: null
+    frame: null
+    rate_hz: null
+    calibration_ref: fill
+    provenance: real
+    fidelity: unavailable
+    available: false
+  - modality: lidar.pointcloud
+    native_key: fill
+    shape: null
+    dtype: null
+    unit: null
+    frame: null
+    rate_hz: null
+    calibration_ref: fill
+    provenance: real
+    fidelity: unavailable
+    available: false
+  - modality: audio
+    native_key: fill
+    shape: null
+    dtype: null
+    unit: null
+    frame: null
+    rate_hz: null
+    calibration_ref: fill
+    provenance: real
+    fidelity: unavailable
+    available: false

@@ -27,6 +27,7 @@ from pss.memory.perception import Observation
 from pss.memory.scene_graph import SceneGraph
 from pss.memory.tracking import Tracker, TrackerConfig
 from pss.relations import RelObject, compute_relations
+from pss.reasoning.relations import RelationRecord
 from pss.runtime.deadline import DeadlineGuard
 from pss.runtime.layers import EntityLayer
 from pss.runtime.runtime import PSSRuntime
@@ -222,6 +223,7 @@ def replay_bundle(
     last_version = 0
     last_entities = 0
     last_facts = 0
+    last_relations = 0
     relations_skipped = 0
     rng = np.random.default_rng(0)
 
@@ -343,9 +345,22 @@ def replay_bundle(
                     RelObject(track.id, track.pos, [0.04, 0.04, 0.04])
                     for track in frame_tracks
                 ]
-                for subj, pred, obj in compute_relations(
+                triples = compute_relations(
                     objects, predicates, tolerance_m=tolerance
-                ):
+                )
+                records = [
+                    RelationRecord(
+                        subject=subj,
+                        predicate=pred,
+                        object=obj,
+                        confidence=1.0,
+                        source="geometry",
+                    )
+                    for subj, pred, obj in triples
+                ]
+                if records:
+                    runtime.relations.add_symbolic(records, runtime.state)
+                for subj, pred, obj in triples:
                     relation_rows.append(
                         {
                             "step": step,
@@ -355,6 +370,7 @@ def replay_bundle(
                             "obj": obj,
                         }
                     )
+            last_relations = int(len(runtime.state.relations))
 
         frame_ms = (time.perf_counter() - frame_start) * 1000.0
         pss_row = {
@@ -364,6 +380,7 @@ def replay_bundle(
             "state_version": int(last_version),
             "entities_n": int(last_entities),
             "facts_n": int(last_facts),
+            "relations_n": int(last_relations),
             "expansions": 0,
         }
         if guard is not None:
