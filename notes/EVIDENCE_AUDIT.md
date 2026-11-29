@@ -1,7 +1,8 @@
 # P0-L5 证据链审计：论文需人工修改的点
 
 > 审计日期：2026-11-29。范围：`paper/main.tex`、`paper/supplement.tex` 与仓库原始证据。
-> 本文件只列建议，**未修改论文**。已能自动校验的数值见 `notes/claims.json` 与 `python -m pss.eval.scripts.check_claims`（23 条，当前 23/23 命中）。
+> **状态（2026-11-29）：8 项已逐条修复**，改动见 `paper/main.tex`、`paper/supplement.tex`、`eval/property_preregistration.md`；`check_claims` 31/31。
+> 本文件保留原始审计记录，供复核。
 
 ## 汇总
 
