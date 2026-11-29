@@ -7,7 +7,7 @@
 |---|---|---|---|
 | E1 | Is entity state auditable? | provenance/retraction/rollback/rebind/tamper all 1.00; 3 negative controls 0.00 | `entity_audit/REPORT.md` |
 | E2 | How much of binding is tactile? | 70-frame retention 0.989; tactile +0.117, graph +0.072, state +0.489 | `tactile_binding/REPORT.md` |
-| E3 | When does a learned relation hybrid help? | hybrid_diag 0.857 vs geo_tau 0.828 at noise 0.15; naive hybrid 0.503 | `hybrid_relations/REPORT.md` |
+| E3 | When does a learned relation hybrid help? | hybrid_diag 0.857 vs geo_tau 0.828 at noise 0.15; naive hybrid 0.503 | `hybrid_relations/REPORT.md` <br>**更正（2026-11-29）**：F8 已显示 hybrid_diag 优势在调好固定 dead zone 后消失（0.972 > 0.859），见 `reports/claim_gaps/relation_gating/REPORT.md:15-16`。 |
 | E4 | Is long-history fact selection really unsolved? | query-conditioned k=4 0.241 → 1.000; simple recency rule ties learned | `fact_active/REPORT.md` |
 | E5 | Does the suite separate a contract-free architecture? | PSS passes 9 contract metrics; flat fails 8; INT 0.667 | `nonpss/REPORT.md` |
 | E6 | What does retrain-all cost? | prototype rebuild 3.2 ms/0.964; projection retrain 13.5 s/0.979 | `retrain_all/REPORT.md` |

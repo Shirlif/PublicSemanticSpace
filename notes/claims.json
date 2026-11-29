@@ -1,0 +1,191 @@
+{
+  "schema": 1,
+  "generated": "2026-11-29",
+  "description": "High-risk paper claims and the evidence files that must still contain them. Validated by `python -m pss.eval.scripts.check_claims`.",
+  "claims": [
+    {
+      "id": "C1",
+      "statement": "Entity-state audit: provenance completeness, retraction, rollback, rebind, tamper detection and audit chain all reach 1.000.",
+      "value": "1.000",
+      "source": "reports/claim_gaps/entity_audit/REPORT.md",
+      "extract": "regex:\\| audit_chain_valid \\| (1\\.000)",
+      "status": "active"
+    },
+    {
+      "id": "C2",
+      "statement": "Identity survives 70 frames of full occlusion with ID retention 0.989 under graph+tactile.",
+      "value": "0.989",
+      "source": "reports/claim_gaps/tactile_binding/REPORT.md",
+      "extract": "regex:\\| graph_tactile \\| (0\\.989)",
+      "status": "active"
+    },
+    {
+      "id": "C3",
+      "statement": "Signal decomposition: tactile contributes +0.117 ID retention.",
+      "value": "+0.117",
+      "source": "reports/claim_gaps/tactile_binding/REPORT.md",
+      "extract": "regex:\\| tactile_contribution \\| (\\+0\\.117)",
+      "status": "active"
+    },
+    {
+      "id": "C4",
+      "statement": "Signal decomposition: graph/state contributes +0.072 ID retention.",
+      "value": "+0.072",
+      "source": "reports/claim_gaps/tactile_binding/REPORT.md",
+      "extract": "regex:\\| graph_contribution \\| (\\+0\\.072)",
+      "status": "active"
+    },
+    {
+      "id": "C5",
+      "statement": "Signal decomposition: vision contributes +0.028 ID retention.",
+      "value": "+0.028",
+      "source": "reports/claim_gaps/tactile_binding/REPORT.md",
+      "extract": "regex:\\| vision_contribution \\| (\\+0\\.028)",
+      "status": "active"
+    },
+    {
+      "id": "C6",
+      "statement": "Open-set rejection: PSS prototype AUROC is 0.993.",
+      "value": "0.993",
+      "source": "reports/claim_gaps/openset/p2_openset.md",
+      "extract": "regex:\\| PSS prototypes \\| (0\\.993) \\| 0\\.958",
+      "status": "active"
+    },
+    {
+      "id": "C7",
+      "statement": "Open-set rejection: unseen reject rate at 95% seen accept is 0.958.",
+      "value": "0.958",
+      "source": "reports/claim_gaps/openset/p2_openset.md",
+      "extract": "regex:\\| PSS prototypes \\| 0\\.993 \\| (0\\.958)",
+      "status": "active"
+    },
+    {
+      "id": "C8",
+      "statement": "P5b compositional relation OOD: PSS explicit planner 1.000 versus transformer BC 0.434.",
+      "value": "0.434",
+      "source": "eval/results/pss_vs_transformer/p15_relational.md",
+      "extract": "regex:\\| PSS explicit planner \\| \\*\\*1\\.000\\*\\*[\\s\\S]*?\\| (0\\.434)",
+      "status": "active"
+    },
+    {
+      "id": "C9",
+      "statement": "Planning OOD (2 obstacles): PSS 1.000 versus transformer 0.924.",
+      "value": "0.924",
+      "source": "eval/results/pss_vs_transformer_v2/p13_planning.md",
+      "extract": "regex:\\| OOD \\(2 obstacles\\) \\| 1\\.000 \\| [^|]+ \\| (0\\.924)",
+      "status": "active"
+    },
+    {
+      "id": "C10",
+      "statement": "L2 bundle replay, valid-bundle subset: full runtime ID retention is 1.000 (19/33 bundles).",
+      "value": "1.000",
+      "source": "reports/claim_gaps/l2_memory_all/REPORT.md",
+      "extract": "regex:\\| full \\| 19 \\| (1\\.000)",
+      "status": "active"
+    },
+    {
+      "id": "C11",
+      "statement": "L2 bundle replay, valid-bundle subset: no_memory drops ID retention to 0.827.",
+      "value": "0.827",
+      "source": "reports/claim_gaps/l2_memory_all/REPORT.md",
+      "extract": "regex:\\| no_memory \\| 19 \\| (0\\.827)",
+      "status": "active"
+    },
+    {
+      "id": "C12",
+      "statement": "L2 bundle replay, valid-bundle subset: no_entity drops ID retention to 0.270.",
+      "value": "0.270",
+      "source": "reports/claim_gaps/l2_memory_all/REPORT.md",
+      "extract": "regex:\\| no_entity \\| 19 \\| (0\\.270)",
+      "status": "active"
+    },
+    {
+      "id": "C13",
+      "statement": "Binding under non-oracle detection: oracle ID retention is 0.989.",
+      "value": "0.989",
+      "source": "reports/claim_gaps/detect_noise/REPORT.md",
+      "extract": "regex:\\| oracle \\| 0\\.00 \\| 0\\.000 \\| (0\\.989)",
+      "status": "active"
+    },
+    {
+      "id": "C14",
+      "statement": "Binding under non-oracle detection: 30% miss rate drops ID retention to 0.697.",
+      "value": "0.697",
+      "source": "reports/claim_gaps/detect_noise/REPORT.md",
+      "extract": "regex:\\| miss30_sigma8cm \\| 0\\.30 \\| 0\\.080 \\| (0\\.697)",
+      "status": "active"
+    },
+    {
+      "id": "C15",
+      "statement": "Contract-free baseline: interference INT is 0.667 and the baseline fails nine of twelve contract metrics (PSS passes all twelve).",
+      "value": "0.667",
+      "source": "reports/claim_gaps/nonpss/metrics.json",
+      "extract": "json:summary.flat.INT.mean",
+      "status": "active"
+    },
+    {
+      "id": "C16",
+      "statement": "TMS runs on the production MultiSourceFactStore: K3/K4/K5, AUD and source-retract all pass.",
+      "value": "True",
+      "source": "reports/claim_gaps/tms/REPORT.md",
+      "extract": "regex:\\*\\*All pass: (True)\\*\\*",
+      "status": "active"
+    },
+    {
+      "id": "C17",
+      "statement": "Active-set k=1 with calibrated fallback matches full accuracy 1.000 while searching 1.2 candidates on average.",
+      "value": "1.20",
+      "source": "docs/phases/PHASE13_ACTIVE_WRITE_POLICY_REPORT.md",
+      "extract": "regex:\\| k=1, clean \\| 0\\.972 \\| \\*\\*1\\.000\\*\\* \\| (1\\.20)",
+      "status": "active"
+    },
+    {
+      "id": "C18",
+      "statement": "Active-set compute advantage at N=200 is 6.4x.",
+      "value": "6.4",
+      "source": "docs/experiments/PSS_VS_TRANSFORMER_EXPERIMENT.md",
+      "extract": "regex:\\| 200 \\| 0\\.1282 \\| 0\\.8229 \\| \\*\\*(6\\.4)x\\*\\*",
+      "status": "active"
+    },
+    {
+      "id": "C19",
+      "statement": "Active-set compute advantage at N=1000 is 23.6x.",
+      "value": "23.6",
+      "source": "docs/experiments/PSS_VS_TRANSFORMER_EXPERIMENT.md",
+      "extract": "regex:\\| 1000 \\| 0\\.2826 \\| 6\\.6767 \\| \\*\\*(23\\.6)x\\*\\*",
+      "status": "active"
+    },
+    {
+      "id": "C20",
+      "statement": "Retrain cost: rebuilding prototypes on frozen heads reaches 0.964 in 3.18 ms.",
+      "value": "0.964",
+      "source": "reports/claim_gaps/retrain_all/REPORT.md",
+      "extract": "regex:\\| frozen heads \\+ alt prototypes \\| (0\\.964) \\| 0\\.234 \\| 3\\.18 ms",
+      "status": "active"
+    },
+    {
+      "id": "C21",
+      "statement": "Retrain cost: retraining projections plus prototypes reaches 0.979 in 13.47 s (expert encoders frozen).",
+      "value": "0.979",
+      "source": "reports/claim_gaps/retrain_all/REPORT.md",
+      "extract": "regex:\\| retrained projection \\+ prototypes \\| (0\\.979) \\| 0\\.234 \\| 13\\.47 s",
+      "status": "active"
+    },
+    {
+      "id": "C22",
+      "statement": "Tactile zero-shot transfer is 0.067-0.100 across the three expert families.",
+      "value": "0.067",
+      "source": "reports/claim_gaps/families/REPORT.md",
+      "extract": "regex:\\| category_pretrain \\| 60 \\| 0\\.167 \\| 0\\.200 \\| (0\\.067) \\| 1\\.000 \\| 0\\.400",
+      "status": "active"
+    },
+    {
+      "id": "C23",
+      "statement": "After one-shot calibration, tactile k=1 recovers to 0.325-0.400 across the three expert families.",
+      "value": "0.325",
+      "source": "reports/claim_gaps/families/REPORT.md",
+      "extract": "regex:\\| category_pretrain_instance8 \\| 120 \\| 0\\.167 \\| 0\\.192 \\| 0\\.100 \\| 0\\.908 \\| (0\\.325)",
+      "status": "active"
+    }
+  ]
+}
