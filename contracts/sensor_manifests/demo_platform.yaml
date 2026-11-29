@@ -1,0 +1,43 @@
+source: demo_platform
+platform: mock external platform
+robot: demo arm
+version: "1.0"
+notes: >
+  External-format fixture: field names intentionally differ from PSS
+  (frame_id/time_s/rgb_path/object_ref). The adapter maps them into SensorFrame;
+  no PSS contract is imposed on the platform.
+fields:
+  - modality: vision.rgb
+    native_key: platform_frames.rgb_path
+    shape: HxWx3
+    dtype: uint8
+    unit: null
+    frame: camera
+    rate_hz: 10.0
+    calibration_ref: null
+    provenance: sim
+    fidelity: sim-high
+    available: true
+  - modality: vision.depth
+    native_key: platform_frames.depth_path
+    shape: HxW
+    dtype: float32
+    unit: m
+    frame: camera
+    rate_hz: 10.0
+    calibration_ref: null
+    provenance: sim
+    fidelity: sim-high
+    available: true
+  - modality: vision.detections
+    native_key: platform_detections.object_ref
+    shape: per-frame rows
+    dtype: mixed
+    unit: px/m
+    frame: camera/world
+    rate_hz: 10.0
+    calibration_ref: null
+    provenance: sim
+    fidelity: sim-high
+    available: true
+    notes: External columns map to emb_ref/pose_xyz/pose_quat/score/class_pred/emb.

@@ -11,6 +11,7 @@
 
 | 文档 | 内容 |
 |---|---|
+| `PSS-价值与适用域.md` | 价值分层（测量/契约/状态）、模块与领域适配、三个 killer demo（agent 状态层 / 仿真专家替换 / 工业检测） |
 | `PSS-认知层架构定位.md` | PSS 与 Transformer 的分层关系：Transformer 负责感知/语言，PSS 负责绑定、关系、记忆、规划；五优先级与能力上限 |
 | `PSS-信息论定位.md` | 公共语义空间 vs LLM 隐向量的"信息密度"之问：DPI 与协同适应两条硬约束、容量↔语义密度权衡、四因子上界、归因实验协议 |
 | `PSS-认知运行时与Harness.md` | 运行时（runtime）与 harness 的区别，什么时候 PSS 只是外壳 |
@@ -22,6 +23,8 @@
 
 | 文档 | 内容 |
 |---|---|
+| `PSS-仿真价值与暴露问题-复盘.md` | 跨报告复盘：仿真里已兑现的实用价值、可迁移的真问题、proxy 伪影与评测口径问题；不含新实验 |
+| `PSS-AgentState-Report.md` | Demo A 结果：30 查询 harness（scripted 1.000）；真实 Qwen2.5-1.5B 0.533，预注册 FAIL；rollback 5/5，update 4/5 写出但 0/5 报告审计原因 |
 | `PSS_VS_TRANSFORMER_EXPERIMENT.md` | PSS vs Transformer 的实验协议、指标、杀死标准 |
 | `PSS_VS_TRANSFORMER_RESULTS.md` | 六维对比结果：闭集、re-ID、开放集、增量更新、冲突、规划、scaling |
 | `PSS-五优先级最终结论.md` | 五个优先级的结论，以及“明确不能声称”的清单 |
@@ -36,6 +39,7 @@
 
 | 文档 | 内容 |
 |---|---|
+| `PSS-AgentState-实验计划.md` | Demo A 预注册：30 查询 × 3 臂，structured state/tools vs context-only；update/rollback/写后审计/权限 |
 | `公共语义空间-落地执行计划-v1.md` | 最早的落地执行计划（Phase 0–10 的来源） |
 | `PSS-优化任务清单.md` | 长期优化任务清单与逐项验收记录（约 90 KB） |
 | `PSS-IsaacSim-实施计划.md` | Isaac Sim 评测平台的实施计划 |

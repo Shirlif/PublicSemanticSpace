@@ -1,0 +1,138 @@
+source: genie_sim_g2
+platform: Genie Sim 3.6 / Isaac Sim 6.2
+robot: AgiBot Genie G2
+version: "1.0"
+notes: >
+  Descriptive catalog from the static inventory in
+  docs/plans/PSS-G2-传感器清单.md. Availability reflects shipped defaults; the
+  platform schema may support a field that is not enabled in the default scene.
+fields:
+  - modality: vision.rgb
+    native_key: cameras[].topic.rgb / obs_frames.image_ref
+    shape: per-camera HxWx3
+    dtype: uint8
+    unit: null
+    frame: camera
+    rate_hz: 10.0
+    calibration_ref: cameras[].intrinsic
+    provenance: sim
+    fidelity: sim-high
+    available: true
+    notes: 5 streams in the data-collection config (head front, head stereo L/R, wrist L/R).
+  - modality: vision.depth
+    native_key: cameras[].topic.depth / depth_ref
+    shape: per-camera HxW
+    dtype: float32
+    unit: m
+    frame: camera
+    rate_hz: 10.0
+    calibration_ref: cameras[].intrinsic
+    provenance: sim
+    fidelity: sim-high
+    available: true
+  - modality: vision.segmentation
+    native_key: publish_semantic_segment
+    shape: per-camera HxW
+    dtype: uint8
+    unit: null
+    frame: camera
+    rate_hz: 10.0
+    calibration_ref: cameras[].intrinsic
+    provenance: sim
+    fidelity: sim-high
+    available: true
+    notes: semantic / bbox2 / bbox3 publishers exist; wiring per task must be verified.
+  - modality: proprio.joint
+    native_key: /joint_states
+    shape: "[N]"
+    dtype: float64
+    unit: rad / rad_s / N_m
+    frame: robot
+    rate_hz: 100.0
+    calibration_ref: null
+    provenance: sim
+    fidelity: sim-high
+    available: true
+  - modality: proprio.imu
+    native_key: /imu (IMUSensor)
+    shape: "[10]"
+    dtype: float64
+    unit: rad_s / m_s2 / quat
+    frame: imu
+    rate_hz: 100.0
+    calibration_ref: null
+    provenance: sim
+    fidelity: sim-mid
+    available: false
+    notes: Code path exists, but default G2 scenes do not enable it.
+  - modality: lidar.pointcloud
+    native_key: RtxLidar pointcloud / LaserScan
+    shape: per-point x,y,z
+    dtype: float32
+    unit: m
+    frame: lidar
+    rate_hz: 10.0
+    calibration_ref: lidars[].extrinsic
+    provenance: sim
+    fidelity: sim-high
+    available: false
+    notes: "Schema supports it; default G2 scenes use lidars: []."
+  - modality: contact
+    native_key: /contact_states
+    shape: per-contact rows
+    dtype: mixed
+    unit: m / N
+    frame: world
+    rate_hz: 100.0
+    calibration_ref: null
+    provenance: sim
+    fidelity: sim-mid
+    available: true
+    notes: gazebo_msgs/ContactsState; default scope robot_scene.
+  - modality: force.gripper
+    native_key: ClawHand.force / AgiClawHandState.temperature
+    shape: scalar
+    dtype: uint32
+    unit: N / degC
+    frame: gripper
+    rate_hz: null
+    calibration_ref: null
+    provenance: sim
+    fidelity: sim-mid
+    available: true
+  - modality: tactile
+    native_key: null
+    shape: null
+    dtype: null
+    unit: null
+    frame: null
+    rate_hz: null
+    calibration_ref: null
+    provenance: unknown
+    fidelity: unavailable
+    available: false
+    notes: G2 sim has no tactile array; AgiBot World real data has visual tactile, but that is not this simulator.
+  - modality: audio
+    native_key: null
+    shape: null
+    dtype: null
+    unit: null
+    frame: null
+    rate_hz: null
+    calibration_ref: null
+    provenance: unknown
+    fidelity: unavailable
+    available: false
+    notes: "No microphone publisher in Genie Sim."
+  - modality: foot_pressure
+    native_key: FootSensorState.presure
+    shape: "[N] int16"
+    dtype: int16
+    unit: raw
+    frame: foot
+    rate_hz: null
+    calibration_ref: null
+    provenance: unknown
+    fidelity: unavailable
+    available: false
+    notes: HAL message exists, but G2 is a wheeled chassis; expected for bipeds.

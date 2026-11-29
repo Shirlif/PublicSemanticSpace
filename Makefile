@@ -1,4 +1,4 @@
-.PHONY: demo test bench bench-quick bench-phase1 data expert-data train-experts projection prototypes memory phase7 phase8 phase9 phase10 hard-occlusion rd2-mock pretrained-expert public-smoke-wt public-smoke-opengraph public-smoke-daimon tactile-wtmm projection-wtmm t1-instance t1-diagnostics public-space-bank public-space-demo category-pretrain-data category-pretrain-train category-pretrain-projection category-pretrain-prototypes category-pretrain encoder-priority encoder-priority-smoke typed-relations operator-derivation composition-loop active-policy language-head bilevel runtime runtime-phase17 runtime-defaults runtime-encoder runtime-binding runtime-rules runtime-planning runtime-language runtime-audit suite-smoke suite clevr-image tao-frames tao-pss repro-pack repro-fetch reproduce-l2 compat system-scorecard system-scorecard-ci property-l0 seedset-synthetic seedset-validate evidence-check headroom ci-fast all
+.PHONY: demo test bench bench-quick bench-phase1 data expert-data train-experts projection prototypes memory phase7 phase8 phase9 phase10 hard-occlusion rd2-mock pretrained-expert public-smoke-wt public-smoke-opengraph public-smoke-daimon tactile-wtmm projection-wtmm t1-instance t1-diagnostics public-space-bank public-space-demo category-pretrain-data category-pretrain-train category-pretrain-projection category-pretrain-prototypes category-pretrain encoder-priority encoder-priority-smoke typed-relations operator-derivation composition-loop active-policy language-head bilevel runtime runtime-phase17 runtime-defaults runtime-encoder runtime-binding runtime-rules runtime-planning runtime-language runtime-audit agent-state agent-state-llm suite-smoke suite clevr-image tao-frames tao-pss repro-pack repro-fetch reproduce-l2 compat system-scorecard system-scorecard-ci property-l0 seedset-synthetic seedset-validate evidence-check headroom adapter-conformance ci-fast all
 
 demo:
 	python -m pss.demos.semantic_space_demo
@@ -7,6 +7,20 @@ demo:
 
 test:
 	python -m pytest
+
+# Adapter conformance gate: manifests, calibration gate, synthetic bundles.
+adapter-conformance:
+	python -m pytest \
+		tests/test_adapter_conformance.py \
+		tests/test_calibration_gate.py \
+		tests/test_contact_adapter.py \
+		tests/test_contact_runtime.py \
+		tests/test_multimodal_adapters.py \
+		tests/test_proprio_adapter.py \
+		tests/test_sensor_manifest.py \
+		tests/test_sensor_registry.py \
+		tests/test_vision_adapter.py \
+		-q
 
 # Compatibility / contract gate (fast, no gitignored data needed).
 compat:
@@ -302,6 +316,14 @@ runtime-language:
 # Gap closure row 7: read_only/service/operator/admin runtime permissions.
 runtime-audit:
 	python -m pss.eval.scripts.run_runtime_audit
+
+# Demo A: 30-query agent state/audit bench. The scripted arm validates the
+# harness without a model; the LLM arm uses the cached local decoder.
+agent-state:
+	python -m pss.eval.scripts.run_agent_state_bench --decoder scripted
+
+agent-state-llm:
+	python -m pss.eval.scripts.run_agent_state_bench --decoder auto --device cuda
 
 # Phase A evaluation-suite skeleton: schema + bfcl/openood/zsre adapters +
 # metrics + runner. --smoke uses built-in episodes; real runs need official data.

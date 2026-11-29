@@ -8,6 +8,7 @@ Usage (through the top-level CLI)::
 from __future__ import annotations
 
 import importlib.metadata
+import hashlib
 import json
 import math
 import os
@@ -56,6 +57,56 @@ def _git_commit() -> str:
         ).stdout.strip()
     except Exception:
         return "unknown"
+
+
+_PROVENANCE_FILES = (
+    "scripts/run_s4.py",
+    "pss/isaac/runner.py",
+    "pss/isaac/skills.py",
+    "pss/isaac/faults.py",
+    "pss/isaac/bundle.py",
+    "pss/isaac/scene_builder.py",
+)
+
+
+def _sha256_file(path: Path) -> str | None:
+    if not path.exists():
+        return None
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _source_provenance() -> dict[str, Any]:
+    """Record the code that actually generated a bundle.
+
+    ``pss_commit`` alone is insufficient: a bundle can be produced from a dirty
+    working tree whose runner/skills are not in that commit. We therefore add
+    the dirty flag and per-file sha256 for the generator files.
+    """
+    hashes = {rel: _sha256_file(REPO_ROOT / rel) for rel in _PROVENANCE_FILES}
+    try:
+        status = subprocess.run(
+            ["git", "-C", str(REPO_ROOT), "status", "--porcelain"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+        ).stdout.splitlines()
+    except Exception:
+        status = []
+    normalized = [line.replace("\\", "/") for line in status if line.strip()]
+    dirty_keys = [
+        line for line in normalized if any(rel in line for rel in _PROVENANCE_FILES)
+    ]
+    return {
+        "pss_commit": _git_commit(),
+        "pss_dirty": bool(normalized),
+        "pss_dirty_key_files": dirty_keys,
+        "source_sha256": hashes,
+    }
 
 
 def _physx_version() -> str:
@@ -728,7 +779,7 @@ def _run_one(
         "physx": _physx_version(),
         "gpu": f"{gpu['name']} {gpu['memory']}",
         "driver": gpu["driver"],
-        "pss_commit": _git_commit(),
+        **_source_provenance(),
         "detector": {
             "name": str(spec.perception.get("detector_tier", "oracle")),
             "sha256": None,

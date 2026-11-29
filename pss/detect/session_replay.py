@@ -12,9 +12,11 @@ import numpy as np
 import pandas as pd
 
 from pss.memory.perception import Observation
+from pss.relations import RelObject, compute_relations
+from pss.reasoning.relations import RelationRecord
 from pss.runtime.variants import build_runtime
 
-from .replay import _one_hot
+from .replay import _one_hot, _relation_config
 
 
 def _state_hash(runtime) -> str:
@@ -68,6 +70,7 @@ def replay_session(
             continue
         gt = pd.read_parquet(bundle / "gt.parquet")
         gt_by_step = {int(step): group for step, group in gt.groupby("physics_step")}
+        predicates, tolerance = _relation_config(bundle)
         frames = list(det.groupby("step", sort=True))
         for local_idx, (step, group) in enumerate(frames):
             step = int(step)
@@ -96,6 +99,31 @@ def replay_session(
             started = time.perf_counter()
             result = runtime.ingest(observations, frame_idx)
             latency = (time.perf_counter() - started) * 1000.0
+            frame_tracks = [
+                track
+                for track in runtime.entities.graph.tracks.values()
+                if int(track.last_seen) == frame_idx
+            ]
+            if predicates and len(frame_tracks) >= 2:
+                objects = [
+                    RelObject(track.id, track.pos, [0.04, 0.04, 0.04])
+                    for track in frame_tracks
+                ]
+                triples = compute_relations(
+                    objects, predicates, tolerance_m=tolerance
+                )
+                records = [
+                    RelationRecord(
+                        subject=subj,
+                        predicate=pred,
+                        object=obj,
+                        confidence=1.0,
+                        source="geometry",
+                    )
+                    for subj, pred, obj in triples
+                ]
+                if records:
+                    runtime.relations.add_symbolic(records, runtime.state)
             pss_rows.append(
                 {
                     "t_s": t_s,
@@ -104,6 +132,7 @@ def replay_session(
                     "state_version": int(result.get("version", 0)),
                     "entities_n": int(len(runtime.entities.graph.tracks)),
                     "facts_n": int(len(runtime.state.facts)),
+                    "relations_n": int(len(runtime.state.relations)),
                     "expansions": 0,
                 }
             )

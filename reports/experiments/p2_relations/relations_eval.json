@@ -1,0 +1,82 @@
+{
+  "root": "bundles\\dev\\s3_relations_ood",
+  "min_support": 20,
+  "bundles": [
+    {
+      "bundle": "bundles/dev/s3_relations_ood/66399bd6/seed0",
+      "micro": {
+        "tp": 6932,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "macro_f1": 1.0,
+      "per_predicate": {
+        "above": {
+          "tp": 16,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 16,
+          "low_support": true
+        },
+        "behind": {
+          "tp": 1600,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1600,
+          "low_support": false
+        },
+        "below": {
+          "tp": 16,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 16,
+          "low_support": true
+        },
+        "in_front_of": {
+          "tp": 1600,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1600,
+          "low_support": false
+        },
+        "left_of": {
+          "tp": 1850,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1850,
+          "low_support": false
+        },
+        "right_of": {
+          "tp": 1850,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1850,
+          "low_support": false
+        }
+      },
+      "gt_steps": 50,
+      "pred_steps": 50
+    }
+  ]
+}

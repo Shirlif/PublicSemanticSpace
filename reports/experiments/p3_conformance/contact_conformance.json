@@ -1,0 +1,29 @@
+{
+  "adapter": "pss_native_isaac.contact",
+  "bundle": "bundles/dev/s1_occlusion_20/18c18c5e/seed0",
+  "frames": 24000,
+  "modalities": [
+    "contact"
+  ],
+  "available_seen": [
+    "contact"
+  ],
+  "unavailable_emitted": [],
+  "missing_available": [
+    "annotation.relations",
+    "proprio.ee_pose",
+    "proprio.joint",
+    "vision.depth",
+    "vision.detections",
+    "vision.rgb"
+  ],
+  "manifest_rejected": [],
+  "metric": null,
+  "native": null,
+  "adapter_value": null,
+  "metric_diff": null,
+  "passed": true,
+  "notes": [
+    "available modalities not emitted by this adapter: ('annotation.relations', 'proprio.ee_pose', 'proprio.joint', 'vision.depth', 'vision.detections', 'vision.rgb')"
+  ]
+}

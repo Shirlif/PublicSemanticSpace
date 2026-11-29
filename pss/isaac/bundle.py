@@ -102,6 +102,7 @@ TRACE_SCHEMA = pa.schema(
         ("state_version", pa.int64()),
         ("entities_n", pa.int64()),
         ("facts_n", pa.int64()),
+        ("relations_n", pa.int64()),
         ("expansions", pa.int64()),
     ]
 )

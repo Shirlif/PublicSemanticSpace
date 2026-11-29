@@ -203,6 +203,10 @@ class ToolRegistry:
         self.state = state
         self.facts = facts
         self.allow_write = bool(allow_write)
+        # Denied write attempts are kept for audit/reporting.  A denial must be
+        # visible even when the caller catches the error, otherwise "permission
+        # denied" is indistinguishable from "never attempted".
+        self.denied: list[dict] = []
 
     def specs(self) -> list[dict]:
         specs = [s for s in TOOL_SPECS if self.allow_write or not self._is_write(s["name"])]
@@ -215,6 +219,9 @@ class ToolRegistry:
     def call(self, name: str, args: dict | None = None) -> dict:
         args = args or {}
         if self._is_write(name) and not self.allow_write:
+            self.denied.append(
+                {"tool": name, "args": dict(args), "error": "write permission denied"}
+            )
             return {"ok": False, "error": "write permission denied", "tool": name}
         handler = getattr(self, f"_tool_{name}", None)
         if handler is None:
@@ -246,9 +253,24 @@ class ToolRegistry:
         return {"relations": rows, "source": "scene_graph", "count": len(rows)}
 
     def _tool_get_facts(self, entity=None, attribute=None):
+        # Read from the live FactStore when present: the PSSState snapshot is
+        # taken at construction and would otherwise return pre-update values
+        # after a write in the same tool loop.
+        if self.facts is not None:
+            rows = [
+                {
+                    "entity": e,
+                    "attribute": a,
+                    "value": v,
+                    "version": int(self.facts.version),
+                }
+                for (e, a), v in sorted(self.facts.all_facts().items())
+            ]
+        else:
+            rows = list(self.state.facts)
         rows = [
             f
-            for f in self.state.facts
+            for f in rows
             if (entity is None or f["entity"] == entity)
             and (attribute is None or f["attribute"] == attribute)
         ]
@@ -259,7 +281,20 @@ class ToolRegistry:
         return {"facts": rows, "citations": citations, "source": "fact_store", "count": len(rows)}
 
     def _tool_list_audit(self, limit=10):
-        rows = self.state.audit[-int(limit) :]
+        if self.facts is not None and self.facts.audit:
+            rows = [
+                {
+                    "version": int(entry.version),
+                    "action": entry.action,
+                    "key": list(entry.key),
+                    "old": entry.old,
+                    "new": entry.new,
+                    "reason": entry.reason,
+                }
+                for entry in self.facts.audit[-int(limit) :]
+            ]
+        else:
+            rows = self.state.audit[-int(limit) :]
         return {"audit": rows, "source": "fact_store.audit", "count": len(rows)}
 
     def _tool_get_uncertainty(self):
@@ -268,8 +303,16 @@ class ToolRegistry:
     def _tool_update_fact(self, entity, attribute, value, reason=""):
         if self.facts is None:
             return {"ok": False, "error": "no fact store"}
+        known = {o["id"] for o in self.state.objects} | {
+            e for (e, _) in self.facts.all_facts()
+        }
+        if entity not in known:
+            # Writing a fact for an entity that does not exist would silently
+            # create a phantom entity; refuse instead.
+            return {"ok": False, "error": f"unknown entity {entity!r}"}
         before = self.facts.version
         self.facts.update(entity, attribute, value, reason=reason or "language-head tool")
+        self._sync_state()
         return {
             "entity": entity,
             "attribute": attribute,
@@ -283,11 +326,41 @@ class ToolRegistry:
         if self.facts is None:
             return {"ok": False, "error": "no fact store"}
         self.facts.rollback(int(version))
+        self._sync_state()
         return {
             "rolled_back_to": int(version),
             "version": int(self.facts.version),
             "source": "fact_store",
         }
+
+    def _sync_state(self) -> None:
+        """Refresh the PSSState views after a write.
+
+        The tool loop rebuilds its prompt from ``self.state`` between rounds;
+        without this refresh the model would see pre-write facts and audit.
+        """
+        if self.facts is None:
+            return
+        self.state.facts = [
+            {
+                "entity": e,
+                "attribute": a,
+                "value": v,
+                "version": int(self.facts.version),
+            }
+            for (e, a), v in sorted(self.facts.all_facts().items())
+        ]
+        self.state.audit = [
+            {
+                "version": int(entry.version),
+                "action": entry.action,
+                "key": list(entry.key),
+                "old": entry.old,
+                "new": entry.new,
+                "reason": entry.reason,
+            }
+            for entry in self.facts.audit[-20:]
+        ]
 
 
 # ── LLM adapter / tool loop ─────────────────────────────────────────────────

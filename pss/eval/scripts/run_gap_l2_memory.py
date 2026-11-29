@@ -10,8 +10,10 @@ and switches only the architecture variant:
 - ``no_entity``: every frame gets fresh ids.
 
 Metrics are identity retention/switches/reappearance from the replayed
-``entity_trace``.  Relation activity is reported as mean ``facts_n`` from
-``pss_trace``.  This is L2 external validity without re-running Isaac.
+``entity_trace``.  Relation activity is reported as mean ``relations_n`` from
+``pss_trace`` (``facts_n`` is retained for TMS facts and may stay zero when
+only symbolic relations are written).  This is L2 external validity without
+re-running Isaac.
 """
 
 from __future__ import annotations
@@ -87,8 +89,13 @@ def run(
     pattern: str = "**/obs_detections.parquet",
     *,
     require_emb: bool = False,
+    variants: tuple[str, ...] | None = None,
 ) -> dict:
     root = Path(root)
+    active_variants = tuple(variants or VARIANTS)
+    unknown = [v for v in active_variants if v not in VARIANTS]
+    if unknown:
+        raise ValueError(f"unknown variants: {unknown}; choose from {VARIANTS}")
     bundles = _bundles(root, pattern, require_emb=require_emb)
     if not bundles:
         raise ValueError(f"no bundles under {root}/{pattern}")
@@ -96,12 +103,17 @@ def run(
     for bundle in bundles:
         rel = _relative_bundle(bundle, root)
         gt = pd.read_parquet(bundle / "gt.parquet")
-        for variant in VARIANTS:
+        for variant in active_variants:
             trace, pss = replay_bundle(bundle, write=False, variant=variant)
             identity = _identity(trace, gt)
             facts_mean = (
                 float(pss["facts_n"].mean())
                 if (pss is not None and not pss.empty and "facts_n" in pss)
+                else 0.0
+            )
+            relations_mean = (
+                float(pss["relations_n"].mean())
+                if (pss is not None and not pss.empty and "relations_n" in pss)
                 else 0.0
             )
             latency_p95 = (
@@ -116,13 +128,14 @@ def run(
                     "variant": variant,
                     **identity,
                     "facts_mean": facts_mean,
+                    "relations_mean": relations_mean,
                     "latency_p95_ms": latency_p95,
                 }
             )
-        print(f"[{len(rows) // len(VARIANTS)}/{len(bundles)}] {rel}")
+        print(f"[{len(rows) // len(active_variants)}/{len(bundles)}] {rel}")
 
     summary = {}
-    for variant in VARIANTS:
+    for variant in active_variants:
         per = [r for r in rows if r["variant"] == variant]
         summary[variant] = {
             "n": len(per),
@@ -130,12 +143,13 @@ def run(
             "id_switches": float(np.mean([r["id_switches"] for r in per])),
             "reappearance_rate": float(np.mean([r["reappearance_rate"] for r in per])),
             "facts_mean": float(np.mean([r["facts_mean"] for r in per])),
+            "relations_mean": float(np.mean([r["relations_mean"] for r in per])),
             "latency_p95_ms": float(np.mean([r["latency_p95_ms"] for r in per])),
         }
     groups = {}
     for group in sorted({r["group"] for r in rows}):
         groups[group] = {}
-        for variant in VARIANTS:
+        for variant in active_variants:
             per = [r for r in rows if r["group"] == group and r["variant"] == variant]
             groups[group][variant] = {
                 "n": len(per),
@@ -143,12 +157,13 @@ def run(
                 "id_switches": float(np.mean([r["id_switches"] for r in per])),
                 "reappearance_rate": float(np.mean([r["reappearance_rate"] for r in per])),
                 "facts_mean": float(np.mean([r["facts_mean"] for r in per])),
+                "relations_mean": float(np.mean([r["relations_mean"] for r in per])),
             }
     return {
         "root": str(root),
         "pattern": pattern,
         "n_bundles": len(bundles),
-        "variants": list(VARIANTS),
+        "variants": list(active_variants),
         "rows": rows,
         "summary": summary,
         "groups": groups,
@@ -191,13 +206,14 @@ def _report(
         "",
         "## Overall",
         "",
-        "| variant | n | ID retention | switches | reappearance | facts mean | p95 ms |",
-        "|---|---:|---:|---:|---:|---:|---:|",
+        "| variant | n | ID retention | switches | reappearance | facts mean | relations mean | p95 ms |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for variant, r in m["summary"].items():
         lines.append(
             f"| {variant} | {r['n']} | {r['id_retention']:.3f} | {r['id_switches']:.2f} | "
-            f"{r['reappearance_rate']:.3f} | {r['facts_mean']:.2f} | {r['latency_p95_ms']:.3f} |"
+            f"{r['reappearance_rate']:.3f} | {r['facts_mean']:.2f} | "
+            f"{r['relations_mean']:.2f} | {r['latency_p95_ms']:.3f} |"
         )
     if valid_summary:
         lines += [
@@ -219,14 +235,15 @@ def _report(
         "",
         "## By bundle group",
         "",
-        "| group | variant | ID retention | switches | reappearance | facts |",
-        "|---|---|---:|---:|---:|---:|",
+        "| group | variant | ID retention | switches | reappearance | facts | relations |",
+        "|---|---|---:|---:|---:|---:|---:|",
     ]
     for group, variants in m["groups"].items():
         for variant, r in variants.items():
             lines.append(
                 f"| {group} | {variant} | {r['id_retention']:.3f} | "
-                f"{r['id_switches']:.2f} | {r['reappearance_rate']:.3f} | {r['facts_mean']:.2f} |"
+                f"{r['id_switches']:.2f} | {r['reappearance_rate']:.3f} | "
+                f"{r['facts_mean']:.2f} | {r['relations_mean']:.2f} |"
             )
     lines += [
         "",
@@ -236,7 +253,10 @@ def _report(
         "association. GT is used after the fact for scoring. `no_memory` and",
         "`no_entity` are architecture ablations on the same detection stream, so the",
         "difference is the state layer, not perception. `no_relations` should keep",
-        "identity intact while `facts_n` drops; that is the relation-layer control.",
+        "identity intact while `relations_n` drops to zero and `facts_n` stays at",
+        "zero unless derived facts are enabled; that is the relation-layer control.",
+        "`relations_n` is the cumulative count of distinct state relations at that",
+        "frame; ablations that mint fresh IDs (`no_entity`) inflate it by design.",
         "",
     ]
     return "\n".join(lines)
@@ -254,11 +274,22 @@ def main() -> None:
         help="only bundles whose detection table carries non-empty embeddings",
     )
     ap.add_argument(
+        "--variants",
+        default=",".join(VARIANTS),
+        help="comma-separated ablation variants (default: all)",
+    )
+    ap.add_argument(
         "--title",
         default="Claim-gap E12: L2 bundle replay under cognitive ablations",
     )
     args = ap.parse_args()
-    metrics = run(root=args.root, pattern=args.pattern, require_emb=args.require_emb)
+    variants = tuple(v.strip() for v in args.variants.split(",") if v.strip())
+    metrics = run(
+        root=args.root,
+        pattern=args.pattern,
+        require_emb=args.require_emb,
+        variants=variants,
+    )
     metrics["generated"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)

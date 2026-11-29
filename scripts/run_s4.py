@@ -52,7 +52,14 @@ def _run(app, args) -> int:
 
     from pss.isaac.bundle import write_bundle
     from pss.isaac.faults import FaultInjector
-    from pss.isaac.runner import _asset_contacts, _bbox, _git_commit, _gpu_info, _world_pose
+    from pss.isaac.runner import (
+        _asset_contacts,
+        _bbox,
+        _git_commit,
+        _gpu_info,
+        _source_provenance,
+        _world_pose,
+    )
     from pss.isaac.scene_builder import build_scene
     from pss.isaac.skills import SkillExecutor
     from pss.spec import load_spec
@@ -120,7 +127,7 @@ def _run(app, args) -> int:
         view.set_world_poses([pose[0:3]], [pose[3:7]])
     for _ in range(5):
         executor._step(sim)
-    if args.fault:
+    if args.fault and args.fault != "grasp_slip":
         detail = injector.inject(args.fault, _fault_params(args.fault, spec))
         events.append(
             {
@@ -244,14 +251,14 @@ def _run(app, args) -> int:
             "physx": "107.3.26",
             "gpu": f"{gpu['name']} {gpu['memory']}",
             "driver": gpu["driver"],
-            "pss_commit": _git_commit(),
+            **_source_provenance(),
             "detector": {"name": "none", "sha256": None},
         },
         tables={"actions": actions, "events": events, "gt": gt_rows, "obs_frames": obs_rows},
         variant="full",
         detector_tier="oracle",
         outcome={"task_success": success, "steps": steps, "wall_s": wall_s},
-        faults_injected=1 if args.fault else 0,
+        faults_injected=sum(1 for event in events if event.get("kind") == "fault_injected"),
     )
     print(json.dumps({"fault": fault_name, "success": success, "steps": steps,
                       "wall_s": round(wall_s, 1), "bundle": str(bundle_dir)}), flush=True)
