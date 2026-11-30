@@ -24,6 +24,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--spec", default="specs/s4_pss_pick_place.yaml")
     parser.add_argument("--out", default="scorecards/S4_pss.json")
+    parser.add_argument("--bundle-root", default="bundles/dev")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument(
         "--variant",
@@ -96,6 +97,15 @@ def _run(app, args) -> int:
     from pss.world_model.actions import Operator
 
     spec = load_spec(args.spec)
+    spec_hash = spec.sha256
+    device_class = "dev"
+    bundle_dir = (
+        Path(args.bundle_root)
+        / spec.id.rsplit("_v", 1)[0]
+        / spec.short_hash
+        / args.variant
+        / f"seed{args.seed}"
+    )
     build = build_scene(spec)
     context = omni.usd.get_context()
     context.open_stage(str(Path(build["cache_dir"]) / build["usd"]))
@@ -121,6 +131,104 @@ def _run(app, args) -> int:
     )
     executor.home(sim, 40)
     assets = {str(a["id"]): a for a in spec.assets}
+    gt_rows: list[dict] = []
+    obs_rows: list[dict] = []
+    events: list[dict] = []
+    actions: list[dict] = []
+
+    def snapshot(step: int) -> None:
+        from pss.isaac.runner import _asset_contacts, _bbox
+
+        poses = {
+            aid: _world_pose(stage, f"/World/Assets/{aid}") or [0, 0, 0, 1, 0, 0, 0]
+            for aid in assets
+        }
+        contacts = _asset_contacts(poses, assets, table_top=0.77)
+        for aid, inst in assets.items():
+            bmin, bmax, bflat = _bbox(poses[aid], inst.get("size_m", [0.04, 0.04, 0.04]))
+            gt_rows.append(
+                {
+                    "physics_step": step,
+                    "t_s": step * float(spec.physics["dt"]),
+                    "instance_id": aid,
+                    "class": str(inst["class"]),
+                    "twin_group": inst.get("twin_group"),
+                    "pose_xyz": poses[aid][0:3],
+                    "pose_quat": poses[aid][3:7],
+                    "bbox_min": bmin,
+                    "bbox_max": bmax,
+                    "bbox_3d": bflat,
+                    "visibility_ratio": 1.0,
+                    "occluded_by": [],
+                    "occluder_of": [],
+                    "contact_points": list(contacts[aid]["contact_points"]),
+                    "net_force_n": float(contacts[aid]["net_force_n"]),
+                    "in_contact_with": list(contacts[aid]["in_contact_with"]),
+                    "grasped_by": "g1" if aid in executor.carried else None,
+                    "q": [],
+                    "qd": [],
+                    "tau": [],
+                    "relations": [],
+                }
+            )
+        obs_rows.append(
+            {
+                "step": step,
+                "t_s": step * float(spec.physics["dt"]),
+                "camera": str(spec.cameras[0]["name"]),
+                "image_ref": None,
+                "depth_ref": None,
+                "robot_q": None,
+                "ee_pose": None,
+                "camera_pose": [float(v) for v in spec.cameras[0]["pose"]],
+            }
+        )
+
+    def finalize(report: dict, success: bool) -> None:
+        from pss.isaac.bundle import write_bundle
+        from pss.isaac.runner import _git_commit, _gpu_info, _source_provenance
+
+        gpu = _gpu_info()
+        write_bundle(
+            bundle_dir,
+            episode_id=f"s4_pss__{args.variant}__seed{args.seed}",
+            spec_id=spec.id,
+            spec_hash=spec_hash,
+            device_class=device_class,
+            seed=args.seed,
+            stack={
+                "isaac_sim": "5.1.0.0",
+                "isaac_lab": "not_used",
+                "physx": "107.3.26",
+                "gpu": f"{gpu['name']} {gpu['memory']}",
+                "driver": gpu["driver"],
+                **_source_provenance(),
+                "detector": {"name": "oracle_gt", "sha256": None},
+            },
+            tables={
+                "actions": actions,
+                "events": events,
+                "gt": gt_rows,
+                "obs_frames": obs_rows,
+            },
+            variant=args.variant,
+            detector_tier="oracle",
+            outcome={"task_success": bool(success), "steps": executor.steps, "wall_s": None},
+        )
+        report.update(
+            {
+                "spec_hash": spec_hash,
+                "device_class": device_class,
+                "bundle": str(bundle_dir),
+            }
+        )
+        out = Path(args.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(
+            json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+
     runtime = build_runtime(args.variant, tier="frozen_real")
 
     # Let PSS ingest a few frames and build entity tracks.
@@ -128,6 +236,7 @@ def _run(app, args) -> int:
         runtime.ingest(_observations(stage, assets), frame)
         for _ in range(12):
             executor._step(sim)
+        snapshot(executor.steps)
 
     tracks = list(runtime.entities.graph.tracks.values())
     cups = [t for t in tracks if t.category == "cup"]
@@ -152,10 +261,14 @@ def _run(app, args) -> int:
     elif cups:
         cup = cups[0]
     if cup is None or bin_track is None:
-        report = {"task_success": False, "reason": "PSS did not select cup/bin tracks",
-                  "tracks": [(t.id, t.category) for t in tracks]}
-        Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-        print(json.dumps(report))
+        report = {
+            "task_success": False,
+            "reason": "PSS did not select cup/bin tracks",
+            "tracks": [(t.id, t.category) for t in tracks],
+            "seed": args.seed,
+            "variant": args.variant,
+        }
+        finalize(report, False)
         sim.stop()
         return 1
 
@@ -174,8 +287,13 @@ def _run(app, args) -> int:
     cup_prim = nearest_asset("cup", cup.pos)
     bin_prim = nearest_asset("bin", bin_track.pos)
     if cup_prim is None or bin_prim is None:
-        report = {"task_success": False, "reason": "no physical prim for selected tracks"}
-        Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        report = {
+            "task_success": False,
+            "reason": "no physical prim for selected tracks",
+            "seed": args.seed,
+            "variant": args.variant,
+        }
+        finalize(report, False)
         sim.stop()
         return 1
 
@@ -201,7 +319,18 @@ def _run(app, args) -> int:
         ]
     )
     runtime.planner = RuntimePlanner(library)
-    plan = runtime.plan(goal.id)
+    try:
+        plan = runtime.plan(goal.id)
+    except Exception as exc:  # ablation variants may not hold the precondition facts
+        report = {
+            "task_success": False,
+            "reason": f"plan failed: {exc}",
+            "seed": args.seed,
+            "variant": args.variant,
+        }
+        finalize(report, False)
+        sim.stop()
+        return 1
 
     actions = []
     wall_start = time.time()
@@ -228,6 +357,7 @@ def _run(app, args) -> int:
 
     for _ in range(60):
         executor._step(sim)
+    snapshot(executor.steps)
 
     cup_pos = _world_pose(stage, cup_prim) or [0, 0, 0, 1, 0, 0, 0]
     bin_pos = _world_pose(stage, bin_prim) or [0, 0, 0, 1, 0, 0, 0]
@@ -257,10 +387,7 @@ def _run(app, args) -> int:
         "steps": executor.steps,
         "wall_s": round(time.time() - wall_start, 2),
     }
-    out = Path(args.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(json.dumps(report, indent=2, ensure_ascii=False))
+    finalize(report, bool(success and actions_ok))
     sim.stop()
     return 0 if success else 1
 

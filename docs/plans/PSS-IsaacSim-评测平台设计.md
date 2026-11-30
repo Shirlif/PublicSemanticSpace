@@ -1,7 +1,7 @@
 # PSS × Isaac Sim 评测平台设计
 
 > 日期：2026-11-24
-> 依据：`PSS-架构评测指标.md` §2–§8、`公共语义空间-落地执行计划-v1.md` E/F
+> 依据：`PSS-架构评测指标.md` §2–§8、`公共语义空间-落地执行计划-v1.md` E/F、`PSS-价值与适用域.md` §0/§5
 > 原则：**把评测做成与仿真器解耦的测量仪器；Isaac 是可替换的物理后端，不是评测本身。**
 > 目的：回答“哪些指标在 Isaac 上测、怎么测、测得可不可信”，而不是给仿真器做集成验收。
 
@@ -412,6 +412,44 @@ def idf1(bundle, spec) -> float: ...
 
 ## 5. 测试套件
 
+### 5.1 现实需求：为什么是这八个套件
+
+立项理由不是“架构声称了哪些能力”，而是**这类系统在真实部署中反复出现的失效**：
+有感知、有 LLM、有长期状态、要在真实时间里持续工作的系统，最常见的坏法不是识别不准，
+而是**状态不可信**——记的东西和世界对不上，而且自己不知道对不上。
+`PSS-价值与适用域.md` 把价值定义为“状态可信、可查、可回滚、可换专家”，
+适用域是仓储物流、工业检测、医疗决策支持、家庭助老、LLM agent 状态层。
+
+设计链条是三层，顺序不能倒：
+
+```
+现实需求（哪里会坏） → 能力假设（哪一层能修） → 实验判据（怎么知道修没修好）
+```
+
+只写第三层，实验就会退化成“为了实验而实验”。每个套件必须能追溯到一个运维/用户会真实报告的问题：
+
+| 套件 | 现实中的失效 | 现实后果 | 需要的能力 |
+|---|---|---|---|
+| **S1 遮挡 Re-ID** | 杯子被盒子挡住半分钟、人或物走出视野再回来；系统把同一物体当成新的，或同时认为“有两个” | 找不到自己手里的东西；盘点重复计数；记忆被幽灵对象撑爆；规划指向已不存在的副本 | 看不见 ≠ 不存在：身份跨遮挡存活 |
+| **S2 孪生与弃权** | 同型号零件、同款白杯、同包装药盒；传感器本就分不开，系统却给出高置信答案 | 拿错零件、发错药；**自信的错比明确的“不知道”更危险**，下游动作不可逆 | 信息不足时弃权，并把不确定性传给执行层 |
+| **S3 关系 OOD** | “把水槽旁边那个杯子放到蓝盒子后面”——训练没出现过的组合；系统只认得见过的谓词模板 | 指令遵循在 demo 分布外整体失效 | 关系是可组合的一等结构 |
+| **S4 闭环操作** | 计划纸面成立，执行时物体比预想重、夹爪没夹住、目标被碰移位 | “看起来会做”但做不成 | 计划—执行—重规划闭环 |
+| **S5 故障恢复** | 真实故障具体而反复：遮挡、物体被挪走/拿走、打滑、相机掉线、光照突变、孪生替换、关节越界、基座被推、路径被堵 | 运维无法判断哪类能恢复、失败是否安全；平均 recovery rate 不能指导修复 | 按故障类型归因的恢复能力 + 安全边界 |
+| **S6 长程记忆** | 人不在时杯子被挪、工具被放回、货架重摆；记忆说“在 A”，实际在 B；纠正时误伤稳定事实，或改错撤不回 | 按过期地图行动；越纠正越乱；审计答不出“当时为什么这么做” | 记忆可编辑、可回滚、新旧可分 |
+| **S7 校准** | 说“90% 确定”实际 60%，或永远说 99% | 人无法判断何时接管；高风险场景不能部署 | 置信度有语义，可选择性弃权 |
+| **S8 成本** | 整晚在线、跑在边缘设备；每帧 2 秒的“完美”推理在 10 Hz 操作里不可用 | 架构正确但部署不了 | 同等成功率下延迟/内存可接受 |
+
+选择这八类的理由是覆盖，不是凑数：**身份会不会丢、歧义时会不会硬猜、新组合能不能用、
+计划能不能落地、坏了能不能分清为什么坏、时间长了记得对不对、知不知道自己不知道、
+值不值这个代价。** 少一个，就有一类现场故障无处复现。
+S1/S2/S5/S6 是最贴近现场的四类；S3/S4 是它们成立的能力前提；S7/S8 是部署门槛。
+
+> **边界（诚实声明）**：这些失效模式来自部署常识与架构声称，**不是真机现场实测**
+> （本期无真机，R-Gate blocked）。平台的作用是在可控环境里复现它们，验证“药”有没有效、
+> 在什么剂量下有效；不是用仿真数字冒充现场结论。
+
+### 5.2 套件与判据
+
 S1/S2/S3/S6 是**离线套件**：仿真只跑一次，9 个消融变体共享同一批 bundle（GT 与变体无关），可用满 5 seeds。S4/S5 是**闭环套件**：PSS 在环，每个变体各跑一次仿真，official 配置 3 seeds，算力预算见 §10。
 
 | 套件 | 场景 | 主指标 | 对应 | spec 规模（official） |
@@ -424,6 +462,10 @@ S1/S2/S3/S6 是**离线套件**：仿真只跑一次，9 个消融变体共享�
 | **S6 长程记忆** | 多 episode 连续，物体被物理改变位置；相机轨迹回访 | edited/old/forgetting/rollback exactness | 指标 §3.4 P0-2 | 100 步编辑序列 × 5 seeds |
 | **S7 校准** | 复用 S2/S5 样本 | ECE/Brier、selective acc@coverage、conflict F1 | 指标 §3.6 P0-5 | 派生，无新增仿真 |
 | **S8 成本** | 同成功率下延迟/内存 | p50/p95、footprint、token | 指标 §3.9 | 复用 S1/S4 |
+
+> **S1 主表用 `s1_easy`**（12 个不同形状+颜色的可区分物体）；`s1_hard`
+> （8 个同形方块 + 2 组孪生对）降为**边界/弃权附表**，不参与主分。
+> near-identical 子集对任何系统都不可分，只能测“该弃权时是否弃权”。
 
 S6 是 Isaac 唯一不可替代的记忆测试：物体被真实物理改变位置后，“旧事实是否仍正确”“新事实是否覆盖”“回滚是否逐字段还原”才有物理意义。
 
@@ -538,21 +580,22 @@ spec lint → USD build → 冒烟 → 生成 → 检测 → 重放 → 评分 �
 
 ### 8.3 锚点链
 
-| 锚点 | 名称 | 产出 | 通过判定 | 失败动作 | 状态 |
+| 锚点 | 名称 | 产出 | 通过判定 | 失败动作 | 状态（2026-11-30 回填） |
 |---|---|---|---|---|---|
-| **A0** | 版本冻结 | `freeze/<tag>.json` | 两机 Isaac / Isaac Lab / PhysX / driver / detector / LLM 版本逐项一致 | 修环境，不推进 | ☐ |
-| **A1** | spec 冻结 | `specs/registry.jsonl` | schema 校验通过，hash 唯一 | 修 spec | ☐ |
-| **A2** | USD 编译 | `~/.cache/pss_usd/<hash>/` | dev 与 official 构建出相同 prim 树 | 查资产与物理参数 | ☐ |
-| **A3** | dev 冒烟 | `bundles/dev/...` | 5 套件各 1 seed × 5 eps，全部可读、PSS 无异常 | 修流水线 | ☐ |
-| **A4** | 预注册 | `eval/prereg_isaac_v1.md` | 指标、阈值、降采样、停止规则**先于跑测**冻结 | 不许开跑 | ☐ |
-| **A5** | 正式生成 | `bundles/official/...` | episode 计数 = spec 预期，manifest 字段齐全 | 断点续跑 | ☐ |
-| **A6** | 检测归档 | `detections.parquet` | 覆盖率 100%，无缺帧 | 重跑该批 | ☐ |
-| **A7** | 重放矩阵 | `pss_trace.parquet` | 变体 × 种子矩阵完整 | 补跑缺项 | ☐ |
-| **A8** | 评分 | `scorecards/<suite>.md/json` | `device_class` 单一，CI 可算 | 拒绝出表 | ☐ |
-| **A9** | 复算验证 | `verify/<tag>.json` | 4070 重算与 3090 Ti 逐位一致 | **停线**，修指标引擎 | ☐ |
-| **A10** | 归档 | `reports/<tag>/` + git tag | 复现清单完整（§8.5） | — | ☐ |
+| **A0** | 版本冻结 | `freeze/<tag>.json` | 两机 Isaac / Isaac Lab / PhysX / driver / detector / LLM 版本逐项一致 | 修环境，不推进 | ⚠️ dev 部分：Isaac 5.1.0.0 / Python 3.11.13 / PhysX 107.3.26 / D3D12 / driver 616.64 已冻结；`isaac_lab`、`detector` 仍 TBD，两机未对齐 |
+| **A1** | spec 冻结 | `specs/registry.jsonl` | schema 校验通过，hash 唯一 | 修 spec | ✅ dev：`specs/registry.jsonl` 含 17 个 spec |
+| **A2** | USD 编译 | `~/.cache/pss_usd/<hash>/` | dev 与 official 构建出相同 prim 树 | 查资产与物理参数 | ⚠️ dev 部分：`~/.cache/pss_usd/` 有编译产物；dev/official prim 树未比对 |
+| **A3** | dev 冒烟 | `bundles/dev/...` | 5 套件各 1 seed × 5 eps，全部可读、PSS 无异常 | 修流水线 | ⚠️ dev 部分：S1–S8 均可跑通并产出 scorecard；但多数套件是单 episode，未达到“5 套件 × 5 eps” |
+| **A4** | 预注册 | `eval/prereg_isaac_v1.md` | 指标、阈值、降采样、停止规则**先于跑测**冻结 | 不许开跑 | ✅ dev：2026-11-25 冻结 |
+| **A5** | 正式生成 | `bundles/official/...` | episode 计数 = spec 预期，manifest 字段齐全 | 断点续跑 | ⚠️ dev 部分：只有 `bundles/dev/`、`bundles/p2_*`；official 生成未执行（T41 blocked） |
+| **A6** | 检测归档 | `detections.parquet` | 覆盖率 100%，无缺帧 | 重跑该批 | ⚠️ dev 部分：`p2_detected` 14/14 补检测；official 100% 覆盖率未验 |
+| **A7** | 重放矩阵 | `pss_trace.parquet` | 变体 × 种子矩阵完整 | 补跑缺项 | ⚠️ 部分：S1/S6 变体矩阵已有；S4 全 9 变体未跑 |
+| **A8** | 评分 | `scorecards/<suite>.md/json` | `device_class` 单一，CI 可算 | 拒绝出表 | ✅ dev：`scorecards/` + `reports/dev-p7/scorecards/`，`device_class=dev` 单一 |
+| **A9** | 复算验证 | `verify/<tag>.json` | 4070 重算与 3090 Ti 逐位一致 | **停线**，修指标引擎 | ⚠️ dev 同机：`verify/dev-p7.json` 全部 `ok=true`；跨机 4070←3090 未做 |
+| **A10** | 归档 | `reports/<tag>/` + git tag | 复现清单完整（§8.5） | — | ⚠️ dev 演练：`reports/dev-p7/` 八件套齐全；official tag 未生成 |
 
-状态列随工程推进勾选；任一锚点回退，其后所有锚点状态重置。
+> **2026-11-30 回填**：以上状态均为 **dev（RTX 4070）**；official（3090 Ti）未执行。涉及“两机一致 / official 数字 / 跨机复算”的判定仍未完成。
+> 状态列随工程推进勾选；任一锚点回退，其后所有锚点状态重置。
 
 ### 8.4 断点与重入
 
@@ -692,6 +735,90 @@ golden 是“后期锚点”里最实用的一条：它让“这次改动有没�
 
 达不到第 7 条，就还是“跑通 Isaac”，不是“完成评测”。
 
+### 11.1 当前执行状态（2026-11-30，dev）
+
+> 本节为执行后回填，**不修改 §11 的原始标准与阈值**。当前全部数字来自 RTX 4070（`device_class=dev`）；official（3090 Ti）未执行。
+
+| # | 标准 | 当前状态 | 证据 / 缺口 |
+|---|---|---|---|
+| 1 | 五个体检指标各一张 scorecard + 8 个消融 delta | ✅ dev | `scorecards/` 有 S1/S2/S3/S4/S5/S6/S7/S8；`S4_pss_ablation` 全 9 变体 × 3 seeds（8 个 delta，`scorecards/S4_pss_ablation.*`）；S6 有 9 变体 preliminary。official 未跑。 |
+| 2 | 所有主结论来自 `frozen_real` | ⚠️ 部分 | `s1_hard` **5 seeds real**：IDF1 **0.5652 ± 0.0311 < 0.70**；full − B1/B2 IDF1 **+0.071 / +0.073 < 0.10** → 负结果确认（`scorecards/s1_hard_5seed.*`、`s1_hard_vs_baselines.*`）。S4/S5/S6 仍是 oracle：RT-DETR 在环未实现、S6 未录渲染图 → `TBD(blocked)`。 |
+| 3 | 每张表带 seeds / 95% CI / `spec hash` / bundle 路径 | ✅ dev | S4 3 seeds + Wilson CI；S5 3 seeds + Wilson CI；S6 5 seeds + CI；`s1_hard` **5 seeds + CI**；spec hash 与 bundle 路径进表。 |
+| 4 | 全部 official 数字来自同一台 3090 Ti | ❌ `TBD(blocked: 无 3090 Ti；T41)` | runner 在 4070 上对 `--device official` 直接拒绝；解阻：3090 Ti 按 `freeze/p7-official.json` 对齐后跑 `pss sim run ... --device official`。 |
+| 5 | S5 recovery rate 按 10 类分报，主表只报 `base_fixed` | ✅ dev | `scorecards/S5_pss.*`：PSS 在环，10 类 × 3 seeds，`base_fixed`；`object_remove` 0（目标不可达，构造性）、`joint_limit` 0.667，其余 1.0。 |
+| 6 | S6 rollback exactness = 1.0，forgotten-old 分报 | ✅ dev | `scorecards/S6.*`：5 seeds，rollback 1.000；old_forgetting 1.000 与 edited 分列。 |
+| 7 | 无 GPU 重算且 4070 与 3090 Ti 逐位一致 | ⚠️ 部分 | `verify/dev-p7.json` 同机全部 `ok=true`；跨机 4070←3090 无 official bundle → `TBD(blocked: 需 official 生成后)`。 |
+| 8 | 所有降采样在预注册文件中可查 | ✅ | `eval/prereg_isaac_v1.md` §3.2 已冻结 official 逐套件降采样（S1–S8、S4 全 9 变体、S5 10 类 + 3 关键变体、S6 5 seeds）。 |
+
+**2026-11-30 本次回填**：第 1/3/5/6/8 条在 dev 闭环；第 2 条的 `s1_hard` 已跑
+**5 seeds real**（IDF1 0.5652 ± 0.0311，负结果确认），但 S4/S5/S6 的 real 档仍
+`TBD(blocked)`；第 4/7 条被 3090 Ti 阻断。
+**所有数字仍是 dev，不是 official。** 按 §11 的严格定义，当前状态是
+“跑通 Isaac + dev 评测”，不是“完成评测”。
+
+### 11.2 结果总表（2026-11-30，dev）
+
+> 证据分层：✅ 可引用 = 修复后 + 真实检测器 + 多 seeds；⚠️ 机制验证 = oracle 档，
+> 只证明链路成立，不作能力证据；❌ 不可引用 = 已知 bug 或单 episode 同义反复。
+> 全部 `device_class=dev`，official 未执行。
+
+| 套件 | 结果（dev） | 档位 / 样本 | 证据状态 | 现实含义 |
+|---|---|---|---|---|
+| **S1-Hard** | IDF1 **0.5652 ± 0.0311**；retention **0.6858**；duplicate **1.03**；reappearance **0.2543** | frozen_real，5 seeds | ✅ 负结果 | 遮挡后约 3/4 拿不回原 ID，且大量重复建槽 |
+| S1 简单档 | oracle 1.000；real 0.894（旧） | 1 seed | ❌ real 作废（遮挡板采样 bug） | 旧 real 数字全部不可引用 |
+| **S2 孪生** | oracle IDF1 1.000；real 0.8267（旧） | 1 seed | ❌ real 作废；弃权未实现 | 孪生歧义下硬分配，无 abstain |
+| **S3 关系** | macro F1 **1.000** | oracle，1 episode | ❌ 同义反复 | 未在真实检测/噪声下测关系 |
+| **S4 闭环** | basic/relation/two_object 5/5；memory **3/5**；no_memory **0/5** | oracle 感知，5 seeds | ⚠️ 机制验证 | 重定位 + 记忆组合在干净输入下已脆 |
+| S4 九变体 | full 1.0；`no_relations` / `flat_context` **0**；其余 delta **0** | oracle，3 seeds | ⚠️ 机制验证 | 只证明规划依赖事实层 |
+| **S5 故障** | 8/10 类 **1.0**；`object_remove` 0（构造性）；`joint_limit` **0.667** | oracle + 吸盘，3 seeds/类 | ⚠️ 机制验证 | 真实检测/夹爪/扰动下未知；`joint_limit` 归因技能层 |
+| **S6 记忆** | edited / old / rollback **1.000** | oracle 检测，5 seeds | ⚠️ 机制验证 | 未接真实感知，噪声下的记忆污染未测 |
+| **S7 校准** | accuracy 0.809；mean conf 0.637；**ECE 0.201**；conflict F1 None | 单 episode | ⚠️ 只测检测器 | PSS 置信度不可用，无法决定人工接管 |
+| **S8 成本** | p50 **0.144 ms**；4 实体、0 事实 | 100 次调用 | ❌ 不代表长时运行 | 长历史延迟/内存未测 |
+
+三条横向结论：
+
+1. **S1-Hard 是唯一可对外声称的真实结果，且为负结果**：IDF1 0.565 < 0.70，
+   相对最好基线 +0.073 < 0.10。
+2. **那 +0.07 主要来自 DINOv2 外观通道**：随机打乱 embedding 后掉到 0.516，
+   与 B1/B2 持平（`notes/s1_hard.md`）。结构层没有提供额外兜底。
+3. **机制成立 ≠ 能力成立**：S4/S5/S6 的 1.0 都是 oracle 输入，不能外推到真实感知。
+
+> **2026-12-01 追加（解决队列第 1 条）**：re-ID 增加 0.25 m pose gate 后，同一批 bundle
+> 的副本 `s1_hard_reid_gate` 5-seed 结果为 IDF1 **0.6324**、duplicate **0.6465**
+> （原 0.5652 / 1.0321）；仍低于 0.70，但重复建槽显著下降。详见 `notes/s1_hard.md`。
+> oracle 档行为不变。
+>
+> **2026-12-01 归因消融（dirty）**：同一批 5 seeds 上，通用 SORT-lite 把 `max_age`
+> 从 10 调到 150（与 PSS 同窗口）即达 IDF1 **0.6522–0.6537**，达到并略超 full 0.6324；
+> `no_memory` 0.4917 ≈ `B1_text` 0.4941；外观通道（shuffle/constant）零贡献。
+> 即 full 相对默认基线的 +0.14 主要由**通用 track 保留窗口**解释，不能写成
+> PSS 架构优势。产物：`research/s1_hard_ablation/05_ablation/`、`notes/s1_hard.md`。
+>
+> **2026-12-01 S1-Easy（可区分物体主表）**：12 个不同形状+颜色物体，无孪生、无瞬移，
+> 5 seeds `frozen_real`：full IDF1 **0.5758**、reappearance **0.4611**；
+> 通用 `B2_age150` 0.6196 / 0.6179；oracle 1.000。换掉“不可分题目”后失败仍在，
+> 瓶颈是**重认规则**，不是题目不可解或检测器漏检。详见 `notes/s1_easy.md`。
+>
+> **2026-12-01 实体身份重做（opt-in `--identity`）**：颜色直方图 + 多视角原型 + 形状，
+> 替代“单张照片的 EMA”。S1-Easy 5 seeds：IDF1 **0.6229**、reappearance **0.5943**、
+> duplicate **0.6310**（旧 0.5758 / 0.4611 / 0.7701）；达到预设 bar，但与
+> `B2_age150`（0.6196 / 0.6179）打平，**不能写架构优势**。详见 `notes/s1_easy.md`。
+
+### 11.3 解决队列（逐条）
+
+| # | 问题 | 证据 | 动作 | 状态 |
+|---|---|---|---|---|
+| 1 | 杂乱场景重复建槽 | S1-Hard duplicate 1.03、reappearance 0.254 | 3D 去重 / ReID 阈值 / 孪生弃权 | 🔴 归因 dirty：`max_age=150` 通用 SORT-lite 达 0.654 ≥ full 0.632；S1-Easy 可区分物体复测 full 0.576 < 0.620，失败仍在重认规则；需 PSS-specific 机制（见 `research/s1_hard_ablation/`、`notes/s1_easy.md`） |
+| 2 | 孪生歧义无弃权 | S2 `abstain_precision` n/a | 实现 twin-abstention 并接入执行层 | 待办 |
+| 3 | 真实感知下的记忆链路 | S6 为 oracle；S4 memory 3/5 | S6 接渲染图 + `frozen_real`，测检测噪声→记忆污染 | 待办 |
+| 4 | S4 未压到实体/记忆/不确定性 | 6 个变体 delta = 0 | 把遮挡/改位/冲突/回滚加入 S4 | 待办 |
+| 5 | 校准不可用 | S7 ECE 0.201、conflict F1 None | 接 PSS uncertainty trace，补 selective acc / risk-coverage | 待办 |
+| 6 | 成本不可代表 | S8 4 实体、0 事实 | 长历史、多实体压测 | 待办 |
+| 7 | official 未跑 | §11.1 第 4/7 条 | 3090 Ti 对齐后跑 official + 跨机复算 | blocked |
+
+> 顺序原则：先修“能吃掉的 IDF1 漏斗”（1/2），再补“未在真实输入下验证的层”（3/4），
+> 最后才是校准与成本（5/6）；7 依赖硬件。
+
 ---
 
 ## 12. 不做的事
@@ -703,6 +830,7 @@ golden 是“后期锚点”里最实用的一条：它让“这次改动有没�
 5. 不为 Isaac 在 `PSSRuntime` 里加分支。
 6. 不用 RL env 包装评测循环。
 7. **不做人形腿行走策略**（ADR-001）：不训练/接入 G1 locomotion checkpoint；需要房间级移动时只用轮式差速底座附表。
+8. **不做追溯不到现实失效的实验**：每个套件都必须能对应 §5.1 表中的一个现场问题，否则删除。
 
 ---
 

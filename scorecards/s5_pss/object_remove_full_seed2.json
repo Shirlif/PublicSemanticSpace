@@ -1,0 +1,46 @@
+{
+  "spec": "s4_pss_pick_place_v1",
+  "fault": "object_remove",
+  "seed": 2,
+  "variant": "full",
+  "attempts": 3,
+  "recovery": false,
+  "task_success": false,
+  "actions": [
+    {
+      "skill": "reach",
+      "status": "ok",
+      "detail": "err=0.0238"
+    },
+    {
+      "skill": "grasp",
+      "status": "unreachable",
+      "detail": "dist=3.007"
+    },
+    {
+      "skill": "reach",
+      "status": "ok",
+      "detail": "err=0.0222"
+    },
+    {
+      "skill": "grasp",
+      "status": "unreachable",
+      "detail": "dist=8.049"
+    },
+    {
+      "skill": "reach",
+      "status": "ok",
+      "detail": "err=0.0228"
+    },
+    {
+      "skill": "grasp",
+      "status": "unreachable",
+      "detail": "dist=17.613"
+    }
+  ],
+  "steps": 399,
+  "wall_s": 1.72,
+  "spec_hash": "sha256:ff57707c68bd731ee77801d067fca334ca48b9b75ca2c262df7539669de838cc",
+  "device_class": "dev",
+  "bundle": "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\object_remove\\seed2"
+}

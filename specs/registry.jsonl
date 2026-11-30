@@ -16,3 +16,6 @@
 {"linted_utc": "2026-11-29T16:40:46Z", "path": "specs/s6_memory_occlusion.yaml", "sha256": "sha256:6be2fde639417e323272e0b6b6624ceb0442d3343be1d948506b0268ac67946a", "spec_id": "s6_memory_occlusion_v1", "spec_version": 1, "warnings": 0}
 {"linted_utc": "2026-11-29T16:50:24Z", "path": "specs/s6_memory_occlusion_lhs.yaml", "sha256": "sha256:c07719eb0092628c0e181a3f09bcef8da95d45ee99aa87007fc73ca39fa0a763", "spec_id": "s6_memory_occlusion_lhs_v1", "spec_version": 1, "warnings": 0}
 {"linted_utc": "2026-11-29T16:50:24Z", "path": "specs/s3_relations_ood_lhs.yaml", "sha256": "sha256:9818fc6f9dbdf526909c86a643c4ba3fe6c21699eb03b66bf3fad5ab62b8d436", "spec_id": "s3_relations_ood_lhs_v1", "spec_version": 1, "warnings": 0}
+{"linted_utc": "2026-11-30T03:41:57Z", "path": "specs/s6_memory.yaml", "sha256": "sha256:92985febffb472547c544217bfc4c86be302058aa31e8427be9fa0180785190f", "spec_id": "s6_memory_v1", "spec_version": 1, "warnings": 0}
+{"linted_utc": "2026-11-30T06:35:36Z", "path": "specs/s1_easy.yaml", "sha256": "sha256:d91ef6e6a0c12ae77b656af42c84d230b01bacbe696ce44086c45a9fba11baf6", "spec_id": "s1_easy_v1", "spec_version": 1, "warnings": 0}
+{"linted_utc": "2026-11-30T06:42:32Z", "path": "specs/s1_easy.yaml", "sha256": "sha256:b1a68355446ea9dba6cb45391df6179974ae7841ae153f5b093a92e470950db2", "spec_id": "s1_easy_v1", "spec_version": 1, "warnings": 0}

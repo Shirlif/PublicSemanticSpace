@@ -134,6 +134,7 @@ def detect_oracle(
                     "pose_xyz": [float(v) for v in inst["pose_xyz"]],
                     "pose_quat": [float(v) for v in inst["pose_quat"]],
                     "emb_ref": instance_id,
+                    "color_hist": None,
                 }
             )
     return rows

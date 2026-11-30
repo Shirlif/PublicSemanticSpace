@@ -22,7 +22,7 @@ from pxr import Gf, Sdf, Usd, UsdGeom, UsdLux, UsdPhysics, UsdShade
 
 from pss.spec import WorldSpec
 
-BUILDER_VERSION = "1.1"
+BUILDER_VERSION = "1.2"
 
 
 def default_cache_dir() -> Path:
@@ -228,6 +228,54 @@ def _add_cube(
     return cube
 
 
+def _add_shape(
+    stage: Usd.Stage,
+    path: str,
+    kind: str,
+    size: tuple[float, float, float],
+    pose: Iterable[float] | None,
+    *,
+    color: tuple[float, float, float] = (0.5, 0.5, 0.5),
+    friction: dict[str, float] | None = None,
+    mass_kg: float | None = None,
+    rigid: bool = True,
+    kinematic: bool = False,
+    material_path: str | None = None,
+):
+    """Add a builtin primitive.  ``size`` is the full extent (diameter/height)."""
+    if kind == "builtin://cube":
+        geom = UsdGeom.Cube.Define(stage, path)
+        geom.CreateSizeAttr(1.0)
+    elif kind == "builtin://sphere":
+        geom = UsdGeom.Sphere.Define(stage, path)
+        geom.CreateRadiusAttr(0.5)
+    elif kind in ("builtin://cylinder", "builtin://cone"):
+        cls = (
+            UsdGeom.Cylinder if kind == "builtin://cylinder" else UsdGeom.Cone
+        )
+        geom = cls.Define(stage, path)
+        geom.CreateRadiusAttr(0.5)
+        geom.CreateHeightAttr(1.0)
+        geom.CreateAxisAttr(UsdGeom.Tokens.z)
+    else:
+        raise NotImplementedError(
+            f"unsupported builtin asset {kind!r}; use cube/sphere/cylinder/cone"
+        )
+    _apply_pose(geom.GetPrim(), pose)
+    _add_scale(geom.GetPrim(), size)
+    _add_collider(geom.GetPrim())
+    if rigid or kinematic:
+        _add_rigid_body(geom.GetPrim(), mass_kg, kinematic=kinematic)
+    material = _make_material(
+        stage,
+        material_path or f"{path}/Material",
+        color,
+        friction,
+    )
+    _bind_material(geom.GetPrim(), material)
+    return geom
+
+
 # ---------------------------------------------------------------------------
 # build
 
@@ -309,14 +357,10 @@ def build_scene(
         size = inst.get("size_m", [0.04, 0.04, 0.04])
         color = tuple(float(c) for c in inst.get("color", [0.6, 0.6, 0.6]))
         path = f"/World/Assets/{instance_id}"
-        if usd_ref != "builtin://cube":
-            raise NotImplementedError(
-                f"asset {instance_id}: only builtin://cube is supported in W1 "
-                f"(got {usd_ref!r}); external USD assets arrive in W4"
-            )
-        _add_cube(
+        shape = _add_shape(
             stage,
             path,
+            usd_ref,
             tuple(float(v) for v in size),
             pose,
             color=color,  # type: ignore[arg-type]
@@ -325,11 +369,11 @@ def build_scene(
             rigid=True,
         )
         # tag the instance for the GT writer
-        cube_prim = stage.GetPrimAtPath(path)
-        cube_prim.SetCustomDataByKey("pss_instance_id", instance_id)
-        cube_prim.SetCustomDataByKey("pss_class", str(inst["class"]))
+        prim = shape.GetPrim()
+        prim.SetCustomDataByKey("pss_instance_id", instance_id)
+        prim.SetCustomDataByKey("pss_class", str(inst["class"]))
         if inst.get("twin_group"):
-            cube_prim.SetCustomDataByKey("pss_twin_group", str(inst["twin_group"]))
+            prim.SetCustomDataByKey("pss_twin_group", str(inst["twin_group"]))
 
     # --- occluders -----------------------------------------------------
     for occ in spec.scene.get("occluders", []):
@@ -369,7 +413,10 @@ def build_scene(
         aperture = 20.955
         fov_deg = float(cam.get("fov_deg", 60.0))
         focal = (aperture / 2.0) / math.tan(math.radians(fov_deg) / 2.0)
+        width = float(cam.get("width", 640))
+        height = float(cam.get("height", 480))
         camera.CreateHorizontalApertureAttr().Set(aperture)
+        camera.CreateVerticalApertureAttr().Set(aperture * height / width)
         camera.CreateFocalLengthAttr().Set(focal)
         camera.CreateClippingRangeAttr().Set(Gf.Vec2f(0.01, 100.0))
         _apply_pose(camera.GetPrim(), cam.get("pose"))

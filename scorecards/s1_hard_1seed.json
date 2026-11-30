@@ -1,0 +1,94 @@
+{
+  "suite": "s1_hard",
+  "created_utc": "2026-11-30T04:26:09Z",
+  "device_class": "dev",
+  "detector_tier": "frozen_real",
+  "caveat": "",
+  "spec_hashes": [
+    "sha256:37f0c8b8b823b56aaaa8a4dc1a0c1873934f925c4e56e2158c7ed5f6e7ca286f"
+  ],
+  "n_episodes": 1,
+  "seeds": [
+    0
+  ],
+  "metrics": {
+    "idf1": {
+      "mean": 0.58743961352657,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 0.58743961352657,
+      "max": 0.58743961352657
+    },
+    "id_retention": {
+      "mean": 0.7088099010435339,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 0.7088099010435339,
+      "max": 0.7088099010435339
+    },
+    "id_switches": {
+      "mean": 0.9166666666666666,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 0.9166666666666666,
+      "max": 0.9166666666666666
+    },
+    "duplicate_rate": {
+      "mean": 0.7692307692307693,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 0.7692307692307693,
+      "max": 0.7692307692307693
+    },
+    "reappearance_rate": {
+      "mean": 0.23076923076923078,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 0.23076923076923078,
+      "max": 0.23076923076923078
+    },
+    "slot_purity": {
+      "mean": 0.7511839421871969,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 0.7511839421871969,
+      "max": 0.7511839421871969
+    },
+    "twin_ambiguity_rate": {
+      "mean": 0.0,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "twin_mean_max_similarity": {
+      "mean": 0.6511236958170616,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 0.6511236958170616,
+      "max": 0.6511236958170616
+    }
+  },
+  "episodes": [
+    {
+      "idf1": 0.58743961352657,
+      "id_retention": 0.7088099010435339,
+      "id_switches": 0.9166666666666666,
+      "duplicate_rate": 0.7692307692307693,
+      "reappearance_rate": 0.23076923076923078,
+      "slot_purity": 0.7511839421871969,
+      "gt_detections": 479,
+      "pred_detections": 556,
+      "gt_instances": 12,
+      "pred_identities": 13,
+      "twin_ambiguity_rate": 0.0,
+      "twin_mean_max_similarity": 0.6511236958170616,
+      "episode_id": "s1_hard__seed00__oracle__full",
+      "seed": 0,
+      "bundle": "bundles\\dev\\s1_hard\\37f0c8b8\\seed0",
+      "spec_hash": "sha256:37f0c8b8b823b56aaaa8a4dc1a0c1873934f925c4e56e2158c7ed5f6e7ca286f",
+      "device_class": "dev",
+      "detector_tier": "frozen_real"
+    }
+  ]
+}

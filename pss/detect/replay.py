@@ -94,6 +94,9 @@ def _real_runtime(*, audit: bool = False) -> PSSRuntime:
         w_category=0.05,
         metric=_AppearanceMetric(),
         metric_max_cost=0.7,
+        reid_pose_gate_enabled=True,
+        reid_pose_gate=0.25,
+        reid_w_pose=0.2,
     )
     graph = SceneGraph()
     tracker = Tracker(config, graph)
@@ -165,6 +168,7 @@ def replay_bundle(
     slow_every: int = 1,
     appearance_provider: Callable[[int, int, pd.DataFrame], list[np.ndarray]] | None = None,
     frame_hook: Callable[[int, int], None] | None = None,
+    identity: bool = False,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Replay a bundle through the runtime.
 
@@ -200,7 +204,7 @@ def replay_bundle(
         if "emb" in detections.columns and detections["emb"].notna().any()
         else "oracle"
     )
-    runtime = build_runtime(variant, tier=tier)
+    runtime = build_runtime(variant, tier=tier, identity=identity)
     guard = (
         DeadlineGuard(deadline_ms, reserve_ms=deadline_reserve_ms)
         if deadline_ms is not None
@@ -264,6 +268,31 @@ def replay_bundle(
         observations = []
         for (_, row), appearance in zip(frame_rows, appearances):
             identity = str(row["emb_ref"])
+            color_value = row.get("color_hist")
+            color = (
+                np.asarray(color_value, dtype=float)
+                if color_value is not None and len(color_value) > 0
+                else None
+            )
+            bbox_value = row.get("bbox_xyxy")
+            if bbox_value is not None and len(bbox_value) == 4:
+                bbox_size = np.asarray(
+                    [
+                        float(bbox_value[2]) - float(bbox_value[0]),
+                        float(bbox_value[3]) - float(bbox_value[1]),
+                    ],
+                    dtype=float,
+                )
+                aspect = (
+                    float(bbox_size[0] / bbox_size[1])
+                    if bbox_size[1] > 0
+                    else 1.0
+                )
+                bbox_area = float(bbox_size[0] * bbox_size[1])
+            else:
+                bbox_size = None
+                aspect = None
+                bbox_area = None
             observation = Observation(
                 gt_id=identity,
                 pos=np.asarray(row["pose_xyz"], dtype=float),
@@ -276,6 +305,10 @@ def replay_bundle(
                 },
                 confidence=float(row["score"]),
                 category=str(row["class_pred"]),
+                color=color,
+                aspect=aspect,
+                bbox_size=bbox_size,
+                bbox_area=bbox_area,
                 frame=frame_idx,
                 gt_category=str(row["class_pred"]),
             )

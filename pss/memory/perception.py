@@ -69,6 +69,11 @@ class Observation:
     raw: dict[str, np.ndarray]
     confidence: float
     category: str | None
+    # Object-level identity descriptors (None keeps legacy constructors valid).
+    color: np.ndarray | None = None
+    aspect: float | None = None
+    bbox_size: np.ndarray | None = None
+    bbox_area: float | None = None
     frame: int = 0
     gt_category: str | None = None
     category_score: float = 0.0

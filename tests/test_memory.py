@@ -9,6 +9,7 @@ from pss.memory import (
     SceneGraph,
     Track,
     Tracker,
+    TrackerConfig,
     WorkingMemory,
 )
 from pss.memory.perception import Observation, PoseNoise
@@ -49,6 +50,36 @@ def test_reid_after_occlusion():
     ev = tracker.step([_obs("a", [0.01, 0.0, 0.0])], 4)
     assert ev["reid"]
     assert ev["reid"][0][0] == track_id
+
+
+def test_reid_pose_gate_prevents_same_appearance_swap():
+    """Same-appearance tracks must not swap IDs across a table on re-ID."""
+
+    class SameAppearance:
+        def cost(self, track, obs):
+            return 0.0
+
+        def cost_matrix(self, tracks, observations):
+            return np.zeros((len(tracks), len(observations)))
+
+    tracker = Tracker(
+        TrackerConfig(
+            metric=SameAppearance(),
+            metric_max_cost=0.5,
+            reid_pose_gate_enabled=True,
+            reid_pose_gate=0.25,
+            reid_w_pose=0.2,
+        )
+    )
+    ev0 = tracker.step(
+        [_obs("a", [0.0, 0.0, 0.0]), _obs("b", [1.0, 0.0, 0.0])], 0
+    )
+    ids = {gt_id: track_id for track_id, gt_id in ev0["new"]}
+    for t in (1, 2, 3):
+        tracker.step([], t)
+    ev = tracker.step([_obs("b", [1.0, 0.0, 0.0])], 4)
+    assert ev["reid"]
+    assert ev["reid"][0][0] == ids["b"]
 
 
 def test_new_object_creates_track():

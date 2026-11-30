@@ -1,13 +1,126 @@
 {
-  "edited_accuracy": 1.0,
-  "old_forgetting": 1.0,
-  "forgetting_rate": 0.0,
-  "id_retention": 1.0,
-  "rollback_exactness": 1.0,
-  "samples": 450,
-  "edited_samples": 3,
-  "session": "bundles\\dev\\s6_memory\\ae566231\\seed0",
-  "episodes": 5,
-  "tracks": 3,
-  "rollback_changed_state": true
+  "suite": "S6",
+  "device_class": "dev",
+  "detector_tier": "oracle",
+  "spec_hashes": [
+    "sha256:92985febffb472547c544217bfc4c86be302058aa31e8427be9fa0180785190f"
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "n_sessions": 5,
+  "metrics": {
+    "edited_accuracy": {
+      "mean": 1.0,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 1.0,
+      "max": 1.0
+    },
+    "old_forgetting": {
+      "mean": 1.0,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 1.0,
+      "max": 1.0
+    },
+    "forgetting_rate": {
+      "mean": 0.0,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "id_retention": {
+      "mean": 1.0,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 1.0,
+      "max": 1.0
+    },
+    "rollback_exactness": {
+      "mean": 1.0,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 1.0,
+      "max": 1.0
+    }
+  },
+  "per_seed": [
+    {
+      "seed": 0,
+      "session": "bundles\\dev\\s6_memory\\92985feb\\seed0",
+      "episodes": 5,
+      "tracks": 3,
+      "rollback_changed_state": true,
+      "edited_accuracy": 1.0,
+      "old_forgetting": 1.0,
+      "forgetting_rate": 0.0,
+      "id_retention": 1.0,
+      "rollback_exactness": 1.0,
+      "samples": 450,
+      "edited_samples": 3
+    },
+    {
+      "seed": 1,
+      "session": "bundles\\dev\\s6_memory\\92985feb\\seed1",
+      "episodes": 5,
+      "tracks": 3,
+      "rollback_changed_state": true,
+      "edited_accuracy": 1.0,
+      "old_forgetting": 1.0,
+      "forgetting_rate": 0.0,
+      "id_retention": 1.0,
+      "rollback_exactness": 1.0,
+      "samples": 450,
+      "edited_samples": 3
+    },
+    {
+      "seed": 2,
+      "session": "bundles\\dev\\s6_memory\\92985feb\\seed2",
+      "episodes": 5,
+      "tracks": 3,
+      "rollback_changed_state": true,
+      "edited_accuracy": 1.0,
+      "old_forgetting": 1.0,
+      "forgetting_rate": 0.0,
+      "id_retention": 1.0,
+      "rollback_exactness": 1.0,
+      "samples": 450,
+      "edited_samples": 3
+    },
+    {
+      "seed": 3,
+      "session": "bundles\\dev\\s6_memory\\92985feb\\seed3",
+      "episodes": 5,
+      "tracks": 3,
+      "rollback_changed_state": true,
+      "edited_accuracy": 1.0,
+      "old_forgetting": 1.0,
+      "forgetting_rate": 0.0,
+      "id_retention": 1.0,
+      "rollback_exactness": 1.0,
+      "samples": 450,
+      "edited_samples": 3
+    },
+    {
+      "seed": 4,
+      "session": "bundles\\dev\\s6_memory\\92985feb\\seed4",
+      "episodes": 5,
+      "tracks": 3,
+      "rollback_changed_state": true,
+      "edited_accuracy": 1.0,
+      "old_forgetting": 1.0,
+      "forgetting_rate": 0.0,
+      "id_retention": 1.0,
+      "rollback_exactness": 1.0,
+      "samples": 450,
+      "edited_samples": 3
+    }
+  ],
+  "note": "oracle detections; PSS state persists within a session and resets between seeds"
 }

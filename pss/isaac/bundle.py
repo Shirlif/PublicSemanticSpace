@@ -71,6 +71,7 @@ DETECTIONS_SCHEMA = pa.schema(
         ("pose_quat", pa.list_(pa.float64())),
         ("emb", pa.list_(pa.float64())),
         ("emb_ref", pa.string()),
+        ("color_hist", pa.list_(pa.float64())),
     ]
 )
 

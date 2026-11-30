@@ -85,6 +85,7 @@ def apply_noise(
                         "pose_quat": [1.0, 0.0, 0.0, 0.0],
                         "emb": None,
                         "emb_ref": f"noise_fp_{step:06d}_{k:03d}",
+                        "color_hist": None,
                     }
                 )
     return kept
