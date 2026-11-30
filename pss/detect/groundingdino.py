@@ -120,6 +120,20 @@ def _backproject_plane(
     ]
 
 
+def _color_hist(image: Image.Image, bins: int = 4) -> list[float]:
+    """Normalised 4x4x4 RGB histogram: a view-robust colour descriptor."""
+    small = image.convert("RGB").resize((32, 32))
+    array = np.asarray(small, dtype=float) / 255.0
+    hist, _ = np.histogramdd(
+        array.reshape(-1, 3),
+        bins=bins,
+        range=((0.0, 1.0), (0.0, 1.0), (0.0, 1.0)),
+    )
+    flat = hist.reshape(-1)
+    total = float(flat.sum())
+    return (flat / total).tolist() if total > 0 else [0.0] * (bins**3)
+
+
 def _nms(boxes: np.ndarray, scores: np.ndarray, iou_threshold: float = 0.5) -> list[int]:
     order = np.argsort(-scores)
     keep: list[int] = []
@@ -247,6 +261,7 @@ class GroundingDinoDetector:
             u0, v0, u1, v1 = candidate["bbox_xyxy"]
             crop = image.crop((int(u0), int(v0), int(u1), int(v1)))
             candidate["emb"] = self.embed(crop)
+            candidate["color_hist"] = _color_hist(crop)
         return candidates
 
 
@@ -328,6 +343,7 @@ def detect_bundle(
                     "pose_quat": [1.0, 0.0, 0.0, 0.0],
                     "emb": det["emb"],
                     "emb_ref": f"gdino_{int(frame['step']):06d}_{det_index:03d}",
+                    "color_hist": det.get("color_hist"),
                 }
             )
         if frame_index % 20 == 0:

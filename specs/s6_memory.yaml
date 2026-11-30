@@ -9,7 +9,11 @@ notes:
 seed_policy:
   episode_seeds:
   - 0
-  pose_sampling: fixed
+  - 1
+  - 2
+  - 3
+  - 4
+  pose_sampling: uniform
 assets:
   instances:
   - id: cup_a

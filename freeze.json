@@ -34,6 +34,7 @@
   "notes": [
     "Isaac Sim 5.1.0.0 installed via uv venv (conda not present); Python 3.11.13.",
     "isaac_lab / physx filled at W2/W8 per plan.",
-    "detector fields filled at W4 (S2)."
+    "detector fields filled at W4 (S2).",
+    "2026-11-30: pin numpy==1.26.0 / pandas==2.2.3 in the Isaac venv; numpy 2.x breaks omni.graph/omni.syntheticdata annotators (camera capture)."
   ]
 }

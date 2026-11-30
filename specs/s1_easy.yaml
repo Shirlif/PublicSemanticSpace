@@ -1,0 +1,198 @@
+spec_version: 1
+id: s1_easy_v1
+task_family: tracking
+split: test
+notes:
+- 'S1-Easy: 12 visually distinct objects (cube/sphere/cylinder/cone, 12 colors).'
+- 'One moving occluder and a translating camera; no twins and no relocations.'
+- 'Purpose: a solvable identity benchmark. Ambiguous/twin cases belong to S2.'
+seed_policy:
+  episode_seeds:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 4
+  pose_sampling: latin_hypercube
+assets:
+  instances:
+  - id: cube_00
+    class: block
+    usd: builtin://cube
+    size_m: [0.05, 0.05, 0.05]
+    mass_kg: 0.05
+    friction: {static: 0.8, dynamic: 0.6}
+    restitution: 0.05
+    pose: [-0.24, -0.15, 0.795, 1, 0, 0, 0]
+    color: [0.85, 0.10, 0.10]
+    split: test
+  - id: cube_01
+    class: block
+    usd: builtin://cube
+    size_m: [0.05, 0.05, 0.05]
+    mass_kg: 0.05
+    friction: {static: 0.8, dynamic: 0.6}
+    restitution: 0.05
+    pose: [-0.08, -0.15, 0.795, 1, 0, 0, 0]
+    color: [0.10, 0.70, 0.15]
+    split: test
+  - id: cube_02
+    class: block
+    usd: builtin://cube
+    size_m: [0.05, 0.05, 0.05]
+    mass_kg: 0.05
+    friction: {static: 0.8, dynamic: 0.6}
+    restitution: 0.05
+    pose: [0.08, -0.15, 0.795, 1, 0, 0, 0]
+    color: [0.10, 0.25, 0.85]
+    split: test
+  - id: sphere_00
+    class: ball
+    usd: builtin://sphere
+    size_m: [0.06, 0.06, 0.06]
+    mass_kg: 0.05
+    friction: {static: 0.8, dynamic: 0.6}
+    restitution: 0.10
+    pose: [-0.24, 0.05, 0.80, 1, 0, 0, 0]
+    color: [0.90, 0.80, 0.10]
+    split: test
+  - id: sphere_01
+    class: ball
+    usd: builtin://sphere
+    size_m: [0.06, 0.06, 0.06]
+    mass_kg: 0.05
+    friction: {static: 0.8, dynamic: 0.6}
+    restitution: 0.10
+    pose: [-0.08, 0.05, 0.80, 1, 0, 0, 0]
+    color: [0.55, 0.15, 0.70]
+    split: test
+  - id: sphere_02
+    class: ball
+    usd: builtin://sphere
+    size_m: [0.06, 0.06, 0.06]
+    mass_kg: 0.05
+    friction: {static: 0.8, dynamic: 0.6}
+    restitution: 0.10
+    pose: [0.08, 0.05, 0.80, 1, 0, 0, 0]
+    color: [0.95, 0.45, 0.05]
+    split: test
+  - id: cylinder_00
+    class: cylinder
+    usd: builtin://cylinder
+    size_m: [0.05, 0.05, 0.07]
+    mass_kg: 0.05
+    friction: {static: 0.8, dynamic: 0.6}
+    restitution: 0.05
+    pose: [-0.24, 0.18, 0.805, 1, 0, 0, 0]
+    color: [0.10, 0.65, 0.70]
+    split: test
+  - id: cylinder_01
+    class: cylinder
+    usd: builtin://cylinder
+    size_m: [0.05, 0.05, 0.07]
+    mass_kg: 0.05
+    friction: {static: 0.8, dynamic: 0.6}
+    restitution: 0.05
+    pose: [-0.08, 0.18, 0.805, 1, 0, 0, 0]
+    color: [0.90, 0.40, 0.60]
+    split: test
+  - id: cylinder_02
+    class: cylinder
+    usd: builtin://cylinder
+    size_m: [0.05, 0.05, 0.07]
+    mass_kg: 0.05
+    friction: {static: 0.8, dynamic: 0.6}
+    restitution: 0.05
+    pose: [0.08, 0.18, 0.805, 1, 0, 0, 0]
+    color: [0.50, 0.30, 0.15]
+    split: test
+  - id: cone_00
+    class: cone
+    usd: builtin://cone
+    size_m: [0.06, 0.06, 0.07]
+    mass_kg: 0.05
+    friction: {static: 0.8, dynamic: 0.6}
+    restitution: 0.05
+    pose: [0.22, -0.15, 0.805, 1, 0, 0, 0]
+    color: [0.55, 0.80, 0.15]
+    split: test
+  - id: cone_01
+    class: cone
+    usd: builtin://cone
+    size_m: [0.06, 0.06, 0.07]
+    mass_kg: 0.05
+    friction: {static: 0.8, dynamic: 0.6}
+    restitution: 0.05
+    pose: [0.22, 0.05, 0.805, 1, 0, 0, 0]
+    color: [0.15, 0.50, 0.45]
+    split: test
+  - id: cone_02
+    class: cone
+    usd: builtin://cone
+    size_m: [0.06, 0.06, 0.07]
+    mass_kg: 0.05
+    friction: {static: 0.8, dynamic: 0.6}
+    restitution: 0.05
+    pose: [0.22, 0.18, 0.805, 1, 0, 0, 0]
+    color: [0.15, 0.20, 0.50]
+    split: test
+scene:
+  table:
+    size: [1.2, 0.8, 0.04]
+    height_m: 0.75
+    friction: 0.7
+  workspace:
+    xy: [[-0.30, -0.25], [0.30, 0.25]]
+    table_z: 0.77
+  occluders:
+  - name: occluder_board_01
+    size: [0.6, 0.5, 0.01]
+    pose: [-0.8, 0.0, 0.95, 1, 0, 0, 0]
+    motion:
+    - {t_s: 0.0, pos: [-0.8, 0.0, 0.95]}
+    - {t_s: 3.0, pos: [0.0, 0.0, 0.95]}
+    - {t_s: 7.0, pos: [0.0, 0.0, 0.95]}
+    - {t_s: 10.0, pos: [0.8, 0.0, 0.95]}
+cameras:
+- name: overhead
+  pose: [0.0, 0.0, 1.35, 1, 0, 0, 0]
+  fov_deg: 65
+  width: 640
+  height: 480
+  rate_hz: 10
+  motion:
+  - {t_s: 0.0, pos: [0.0, 0.0, 1.35]}
+  - {t_s: 5.0, pos: [0.3, -0.3, 1.25]}
+  - {t_s: 10.0, pos: [0.0, 0.0, 1.35]}
+physics:
+  dt: 0.008333333333333333
+  substeps: 2
+  solver: TGS
+  contact_report:
+    enabled: true
+    max_contacts_per_pair: 8
+  determinism: {fixed_gpu: true, seed: 0}
+task:
+  id: track_easy
+  initial_facts: []
+  goal_facts: []
+  time_limit_s: 10
+faults: []
+perception:
+  mode: offline
+  detector_tier: oracle
+  noise_profile: null
+relations_gt:
+  predicates: [left_of, right_of, in_front_of, behind, on_top_of, inside,
+               touching, near, above, below]
+  compute_from: gt_poses
+  tolerance_m: 0.02
+metrics:
+  primary: [idf1, id_retention, reappearance_rate, duplicate_rate]
+  leading: []
+  guardrail: []
+recording:
+  obs_rate_hz: 10
+  gt_rate_hz: 120
+  bundle_format: parquet
+  store_images: true

@@ -13,6 +13,8 @@ import os
 import time
 from pathlib import Path
 
+import numpy as np
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -33,6 +35,10 @@ def main() -> int:
     try:
         return _run(app, args)
     finally:
+        # app.close() can spin for minutes on some PhysX teardown paths; the
+        # session is already on disk, so allow a fast exit for batch runs.
+        if os.environ.get("PSS_FAST_EXIT") == "1":
+            os._exit(0)
         try:
             app.close()
         except Exception:
@@ -66,6 +72,12 @@ def _run(app, args) -> int:
     context = omni.usd.get_context()
     context.open_stage(str(Path(build["cache_dir"]) / build["usd"]))
     stage = context.get_stage()
+    rng = np.random.default_rng(args.seed)
+    for inst in spec.assets:
+        pose = list(inst.get("pose", [0.0, 0.0, 0.0, 1, 0, 0, 0]))
+        pose[0] += float(rng.uniform(-0.015, 0.015))
+        pose[1] += float(rng.uniform(-0.015, 0.015))
+        _set_asset_translate(stage, f"/World/Assets/{inst['id']}", pose[:3])
     sim = SimulationContext(
         physics_dt=float(spec.physics["dt"]),
         rendering_dt=float(spec.physics["dt"]),
@@ -89,8 +101,11 @@ def _run(app, args) -> int:
     for ep in range(sub_episodes):
         if ep in relocations:
             reloc = relocations[ep]
+            pose = list(reloc["pose"])
+            pose[0] += float(rng.uniform(-0.015, 0.015))
+            pose[1] += float(rng.uniform(-0.015, 0.015))
             _set_asset_translate(
-                stage, f"/World/Assets/{reloc['target']}", reloc["pose"][0:3]
+                stage, f"/World/Assets/{reloc['target']}", pose[0:3]
             )
             for _ in range(5):
                 sim.step(render=False)

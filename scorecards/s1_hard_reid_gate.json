@@ -1,0 +1,178 @@
+{
+  "suite": "s1_hard_reid_gate",
+  "created_utc": "2026-11-30T06:00:38Z",
+  "device_class": "dev",
+  "detector_tier": "frozen_real",
+  "caveat": "",
+  "spec_hashes": [
+    "sha256:37f0c8b8b823b56aaaa8a4dc1a0c1873934f925c4e56e2158c7ed5f6e7ca286f"
+  ],
+  "n_episodes": 5,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "metrics": {
+    "idf1": {
+      "mean": 0.6324369374806847,
+      "std": 0.09278005730826887,
+      "ci95": 0.08132530591826521,
+      "min": 0.5405405405405406,
+      "max": 0.7693798449612403
+    },
+    "id_retention": {
+      "mean": 0.7528560969743066,
+      "std": 0.09747183123590435,
+      "ci95": 0.08543782708966884,
+      "min": 0.6422528000188182,
+      "max": 0.891553748870822
+    },
+    "id_switches": {
+      "mean": 0.8833333333333334,
+      "std": 0.4065436972550156,
+      "ci95": 0.35635126241143333,
+      "min": 0.3333333333333333,
+      "max": 1.4166666666666667
+    },
+    "duplicate_rate": {
+      "mean": 0.6465384615384615,
+      "std": 0.24808120896715163,
+      "ci95": 0.2174527672988255,
+      "min": 0.3076923076923077,
+      "max": 0.9375
+    },
+    "reappearance_rate": {
+      "mean": 0.4214743589743589,
+      "std": 0.21127727659840187,
+      "ci95": 0.18519269820942044,
+      "min": 0.23076923076923078,
+      "max": 0.7692307692307693
+    },
+    "slot_purity": {
+      "mean": 0.869584282641438,
+      "std": 0.0516779985589152,
+      "ci95": 0.04529776294579726,
+      "min": 0.8098229390641832,
+      "max": 0.9277852513146629
+    },
+    "twin_ambiguity_rate": {
+      "mean": 0.0,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "twin_mean_max_similarity": {
+      "mean": 0.6894689271468482,
+      "std": 0.06214291951145576,
+      "ci95": 0.05447067060038193,
+      "min": 0.62135297867143,
+      "max": 0.7619936484508655
+    }
+  },
+  "episodes": [
+    {
+      "idf1": 0.7693798449612403,
+      "id_retention": 0.891553748870822,
+      "id_switches": 0.3333333333333333,
+      "duplicate_rate": 0.3076923076923077,
+      "reappearance_rate": 0.7692307692307693,
+      "slot_purity": 0.9277852513146629,
+      "gt_detections": 479,
+      "pred_detections": 553,
+      "gt_instances": 12,
+      "pred_identities": 13,
+      "twin_ambiguity_rate": 0.0,
+      "twin_mean_max_similarity": 0.62135297867143,
+      "episode_id": "s1_hard__seed00__oracle__full",
+      "seed": 0,
+      "bundle": "bundles\\dev\\s1_hard_reid_gate\\37f0c8b8\\seed0",
+      "spec_hash": "sha256:37f0c8b8b823b56aaaa8a4dc1a0c1873934f925c4e56e2158c7ed5f6e7ca286f",
+      "device_class": "dev",
+      "detector_tier": "frozen_real"
+    },
+    {
+      "idf1": 0.5637982195845698,
+      "id_retention": 0.691726904945814,
+      "id_switches": 1.0,
+      "duplicate_rate": 0.8,
+      "reappearance_rate": 0.3333333333333333,
+      "slot_purity": 0.8206582761421471,
+      "gt_detections": 471,
+      "pred_detections": 540,
+      "gt_instances": 12,
+      "pred_identities": 15,
+      "twin_ambiguity_rate": 0.0,
+      "twin_mean_max_similarity": 0.7441555074809364,
+      "episode_id": "s1_hard__seed01__oracle__full",
+      "seed": 1,
+      "bundle": "bundles\\dev\\s1_hard_reid_gate\\37f0c8b8\\seed1",
+      "spec_hash": "sha256:37f0c8b8b823b56aaaa8a4dc1a0c1873934f925c4e56e2158c7ed5f6e7ca286f",
+      "device_class": "dev",
+      "detector_tier": "frozen_real"
+    },
+    {
+      "idf1": 0.5405405405405406,
+      "id_retention": 0.6422528000188182,
+      "id_switches": 1.4166666666666667,
+      "duplicate_rate": 0.9375,
+      "reappearance_rate": 0.3125,
+      "slot_purity": 0.8098229390641832,
+      "gt_detections": 463,
+      "pred_detections": 536,
+      "gt_instances": 12,
+      "pred_identities": 16,
+      "twin_ambiguity_rate": 0.0,
+      "twin_mean_max_similarity": 0.6800533107351672,
+      "episode_id": "s1_hard__seed02__oracle__full",
+      "seed": 2,
+      "bundle": "bundles\\dev\\s1_hard_reid_gate\\37f0c8b8\\seed2",
+      "spec_hash": "sha256:37f0c8b8b823b56aaaa8a4dc1a0c1873934f925c4e56e2158c7ed5f6e7ca286f",
+      "device_class": "dev",
+      "detector_tier": "frozen_real"
+    },
+    {
+      "idf1": 0.677734375,
+      "id_retention": 0.8029180772988823,
+      "id_switches": 0.6666666666666666,
+      "duplicate_rate": 0.5,
+      "reappearance_rate": 0.46153846153846156,
+      "slot_purity": 0.9000952875952876,
+      "gt_detections": 482,
+      "pred_detections": 542,
+      "gt_instances": 12,
+      "pred_identities": 14,
+      "twin_ambiguity_rate": 0.0,
+      "twin_mean_max_similarity": 0.639789190395842,
+      "episode_id": "s1_hard__seed03__oracle__full",
+      "seed": 3,
+      "bundle": "bundles\\dev\\s1_hard_reid_gate\\37f0c8b8\\seed3",
+      "spec_hash": "sha256:37f0c8b8b823b56aaaa8a4dc1a0c1873934f925c4e56e2158c7ed5f6e7ca286f",
+      "device_class": "dev",
+      "detector_tier": "frozen_real"
+    },
+    {
+      "idf1": 0.6107317073170732,
+      "id_retention": 0.7358289537371966,
+      "id_switches": 1.0,
+      "duplicate_rate": 0.6875,
+      "reappearance_rate": 0.23076923076923078,
+      "slot_purity": 0.8895596590909091,
+      "gt_detections": 476,
+      "pred_detections": 549,
+      "gt_instances": 12,
+      "pred_identities": 16,
+      "twin_ambiguity_rate": 0.0,
+      "twin_mean_max_similarity": 0.7619936484508655,
+      "episode_id": "s1_hard__seed04__oracle__full",
+      "seed": 4,
+      "bundle": "bundles\\dev\\s1_hard_reid_gate\\37f0c8b8\\seed4",
+      "spec_hash": "sha256:37f0c8b8b823b56aaaa8a4dc1a0c1873934f925c4e56e2158c7ed5f6e7ca286f",
+      "device_class": "dev",
+      "detector_tier": "frozen_real"
+    }
+  ]
+}

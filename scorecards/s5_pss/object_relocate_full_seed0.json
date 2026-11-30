@@ -1,0 +1,31 @@
+{
+  "spec": "s4_pss_pick_place_v1",
+  "fault": "object_relocate",
+  "seed": 0,
+  "variant": "full",
+  "attempts": 1,
+  "recovery": true,
+  "task_success": true,
+  "actions": [
+    {
+      "skill": "reach",
+      "status": "ok",
+      "detail": "err=0.0291"
+    },
+    {
+      "skill": "grasp",
+      "status": "ok",
+      "detail": "dist=0.034 suction"
+    },
+    {
+      "skill": "place",
+      "status": "ok",
+      "detail": ""
+    }
+  ],
+  "steps": 368,
+  "wall_s": 1.84,
+  "spec_hash": "sha256:ff57707c68bd731ee77801d067fca334ca48b9b75ca2c262df7539669de838cc",
+  "device_class": "dev",
+  "bundle": "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\object_relocate\\seed0"
+}

@@ -255,6 +255,13 @@ def write_scorecard(report: dict[str, Any], out_dir: str | Path) -> tuple[Path, 
             f"| {name} | {stats['mean']:.4f} | {stats['std']:.4f} | "
             f"±{stats['ci95']:.4f} | {stats['min']:.4f} | {stats['max']:.4f} |"
         )
+    episodes = report.get("episodes") or []
+    if episodes:
+        lines.extend(["", "## bundles", ""])
+        for episode in episodes:
+            lines.append(
+                f"- seed {episode.get('seed')}: `{episode.get('bundle')}`"
+            )
     lines.append("")
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return json_path, md_path

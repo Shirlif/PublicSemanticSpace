@@ -53,3 +53,20 @@ $env:NO_PROXY = "*"
 D:\isaac\env\Scripts\python.exe -m pss sim build specs\s1_occlusion.yaml
 D:\isaac\env\Scripts\python.exe -m pss sim run specs\s1_occlusion.yaml --episodes 1 --seed 0 --device dev
 ```
+
+## 2026-11-30 修复：numpy/pandas 版本（相机 annotator 的根因）
+
+- Isaac Sim 5.1 的 `isaacsim-kernel` 要求 **`numpy==1.26.0`**。环境里被其他依赖升到
+  `numpy 2.4.6` 后，`omni.graph` / `omni.syntheticdata` 的 annotator 全部失败：
+  `TypeError: Unable to write from unknown dtype, kind=f, size=0`。
+  表现为任何相机 `rgb` / `LdrColor` / `distance_to_image_plane` attach 都失败，
+  与场景、spec、`fastShutdown` 无关。
+- `pandas 3.1.1` 要求 `numpy>=2.0.2`；只降 numpy 会让 pandas 的 C 扩展报
+  `ImportError: C extension: None not built`。
+- 修复（Isaac env）：
+  ```powershell
+  D:\isaac\env\Scripts\python.exe -m pip install "numpy==1.26.0" "pandas==2.2.3" --no-deps
+  ```
+- 验证：`pss sim run specs\s1_occlusion.yaml --seed 0 --episodes 1 --device dev --store-images --force`
+  退出 0，`images/overhead/` 有 200 张图。
+- 3090 Ti 环境对齐时同样钉死 `numpy==1.26.0` / `pandas==2.2.3`。

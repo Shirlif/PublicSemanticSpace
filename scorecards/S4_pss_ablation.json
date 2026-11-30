@@ -1,0 +1,290 @@
+{
+  "suite": "S4-PSS-ablation",
+  "device_class": "dev",
+  "detector_tier": "oracle",
+  "spec_hashes": [
+    "sha256:ff57707c68bd731ee77801d067fca334ca48b9b75ca2c262df7539669de838cc"
+  ],
+  "variants": [
+    "full",
+    "no_entity",
+    "no_relations",
+    "no_memory",
+    "no_active_set",
+    "no_uncertainty",
+    "no_audit",
+    "flat_context",
+    "no_tools"
+  ],
+  "n_episodes": 27,
+  "results": {
+    "full": {
+      "n": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "successes": 3,
+      "success_rate": 1.0,
+      "success_ci95_wilson": [
+        0.43849391955098227,
+        1.0
+      ],
+      "steps_mean": 284.3333333333333,
+      "delta_vs_full": null,
+      "delta_ci95": null,
+      "bundles": [
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\seed0",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\seed1",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\seed2"
+      ],
+      "reports": [
+        "scorecards\\s4_pss_ablation\\full_seed0.json",
+        "scorecards\\s4_pss_ablation\\full_seed1.json",
+        "scorecards\\s4_pss_ablation\\full_seed2.json"
+      ]
+    },
+    "no_entity": {
+      "n": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "successes": 3,
+      "success_rate": 1.0,
+      "success_ci95_wilson": [
+        0.43849391955098227,
+        1.0
+      ],
+      "steps_mean": 284.3333333333333,
+      "delta_vs_full": 0.0,
+      "delta_ci95": [
+        0.0,
+        0.0
+      ],
+      "bundles": [
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\no_entity\\seed0",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\no_entity\\seed1",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\no_entity\\seed2"
+      ],
+      "reports": [
+        "scorecards\\s4_pss_ablation\\no_entity_seed0.json",
+        "scorecards\\s4_pss_ablation\\no_entity_seed1.json",
+        "scorecards\\s4_pss_ablation\\no_entity_seed2.json"
+      ]
+    },
+    "no_relations": {
+      "n": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "successes": 0,
+      "success_rate": 0.0,
+      "success_ci95_wilson": [
+        0.0,
+        0.5615060804490177
+      ],
+      "steps_mean": 244.0,
+      "delta_vs_full": -1.0,
+      "delta_ci95": [
+        -1.0,
+        -1.0
+      ],
+      "bundles": [
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\no_relations\\seed0",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\no_relations\\seed1",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\no_relations\\seed2"
+      ],
+      "reports": [
+        "scorecards\\s4_pss_ablation\\no_relations_seed0.json",
+        "scorecards\\s4_pss_ablation\\no_relations_seed1.json",
+        "scorecards\\s4_pss_ablation\\no_relations_seed2.json"
+      ]
+    },
+    "no_memory": {
+      "n": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "successes": 3,
+      "success_rate": 1.0,
+      "success_ci95_wilson": [
+        0.43849391955098227,
+        1.0
+      ],
+      "steps_mean": 284.3333333333333,
+      "delta_vs_full": 0.0,
+      "delta_ci95": [
+        0.0,
+        0.0
+      ],
+      "bundles": [
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\no_memory\\seed0",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\no_memory\\seed1",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\no_memory\\seed2"
+      ],
+      "reports": [
+        "scorecards\\s4_pss_ablation\\no_memory_seed0.json",
+        "scorecards\\s4_pss_ablation\\no_memory_seed1.json",
+        "scorecards\\s4_pss_ablation\\no_memory_seed2.json"
+      ]
+    },
+    "no_active_set": {
+      "n": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "successes": 3,
+      "success_rate": 1.0,
+      "success_ci95_wilson": [
+        0.43849391955098227,
+        1.0
+      ],
+      "steps_mean": 284.3333333333333,
+      "delta_vs_full": 0.0,
+      "delta_ci95": [
+        0.0,
+        0.0
+      ],
+      "bundles": [
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\no_active_set\\seed0",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\no_active_set\\seed1",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\no_active_set\\seed2"
+      ],
+      "reports": [
+        "scorecards\\s4_pss_ablation\\no_active_set_seed0.json",
+        "scorecards\\s4_pss_ablation\\no_active_set_seed1.json",
+        "scorecards\\s4_pss_ablation\\no_active_set_seed2.json"
+      ]
+    },
+    "no_uncertainty": {
+      "n": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "successes": 3,
+      "success_rate": 1.0,
+      "success_ci95_wilson": [
+        0.43849391955098227,
+        1.0
+      ],
+      "steps_mean": 284.3333333333333,
+      "delta_vs_full": 0.0,
+      "delta_ci95": [
+        0.0,
+        0.0
+      ],
+      "bundles": [
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\no_uncertainty\\seed0",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\no_uncertainty\\seed1",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\no_uncertainty\\seed2"
+      ],
+      "reports": [
+        "scorecards\\s4_pss_ablation\\no_uncertainty_seed0.json",
+        "scorecards\\s4_pss_ablation\\no_uncertainty_seed1.json",
+        "scorecards\\s4_pss_ablation\\no_uncertainty_seed2.json"
+      ]
+    },
+    "no_audit": {
+      "n": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "successes": 3,
+      "success_rate": 1.0,
+      "success_ci95_wilson": [
+        0.43849391955098227,
+        1.0
+      ],
+      "steps_mean": 284.3333333333333,
+      "delta_vs_full": 0.0,
+      "delta_ci95": [
+        0.0,
+        0.0
+      ],
+      "bundles": [
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\no_audit\\seed0",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\no_audit\\seed1",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\no_audit\\seed2"
+      ],
+      "reports": [
+        "scorecards\\s4_pss_ablation\\no_audit_seed0.json",
+        "scorecards\\s4_pss_ablation\\no_audit_seed1.json",
+        "scorecards\\s4_pss_ablation\\no_audit_seed2.json"
+      ]
+    },
+    "flat_context": {
+      "n": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "successes": 0,
+      "success_rate": 0.0,
+      "success_ci95_wilson": [
+        0.0,
+        0.5615060804490177
+      ],
+      "steps_mean": 244.0,
+      "delta_vs_full": -1.0,
+      "delta_ci95": [
+        -1.0,
+        -1.0
+      ],
+      "bundles": [
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\flat_context\\seed0",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\flat_context\\seed1",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\flat_context\\seed2"
+      ],
+      "reports": [
+        "scorecards\\s4_pss_ablation\\flat_context_seed0.json",
+        "scorecards\\s4_pss_ablation\\flat_context_seed1.json",
+        "scorecards\\s4_pss_ablation\\flat_context_seed2.json"
+      ]
+    },
+    "no_tools": {
+      "n": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "successes": 3,
+      "success_rate": 1.0,
+      "success_ci95_wilson": [
+        0.43849391955098227,
+        1.0
+      ],
+      "steps_mean": 284.3333333333333,
+      "delta_vs_full": 0.0,
+      "delta_ci95": [
+        0.0,
+        0.0
+      ],
+      "bundles": [
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\no_tools\\seed0",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\no_tools\\seed1",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\no_tools\\seed2"
+      ],
+      "reports": [
+        "scorecards\\s4_pss_ablation\\no_tools_seed0.json",
+        "scorecards\\s4_pss_ablation\\no_tools_seed1.json",
+        "scorecards\\s4_pss_ablation\\no_tools_seed2.json"
+      ]
+    }
+  },
+  "note": "dev only; oracle GT boxes/poses, no GT ids; paired bootstrap on shared seeds; flat_context/no_tools are expected to fail selection/planning by construction"
+}

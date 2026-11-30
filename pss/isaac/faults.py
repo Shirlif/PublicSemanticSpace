@@ -77,10 +77,13 @@ class FaultInjector:
             detail["target"] = target
         elif kind == "grasp_slip":
             target = str(params.get("target", "cup_01"))
-            if self.executor is not None and target in self.executor.carried:
-                self.executor.carried.pop(target, None)
-                self.executor.attachments.pop(target, None)
-            detail["target"] = target
+            # ``SkillExecutor.carried`` is keyed by USD prim path, while the
+            # fault spec names the asset id; accept either form.
+            prim = target if target.startswith("/") else self._prim_path(target)
+            if self.executor is not None and prim in self.executor.carried:
+                self.executor.carried.pop(prim, None)
+                self.executor.attachments.pop(prim, None)
+            detail["target"] = prim
         elif kind == "lighting_shock":
             from pxr import UsdLux
 

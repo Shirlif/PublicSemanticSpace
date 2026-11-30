@@ -1,0 +1,36 @@
+{
+  "spec": "s4_pss_pick_place_v1",
+  "fault": "joint_limit",
+  "seed": 2,
+  "variant": "full",
+  "attempts": 2,
+  "recovery": true,
+  "task_success": true,
+  "actions": [
+    {
+      "skill": "reach",
+      "status": "timeout",
+      "detail": "err=0.2207"
+    },
+    {
+      "skill": "reach",
+      "status": "ok",
+      "detail": "err=0.0231"
+    },
+    {
+      "skill": "grasp",
+      "status": "ok",
+      "detail": "dist=0.025 suction"
+    },
+    {
+      "skill": "place",
+      "status": "ok",
+      "detail": ""
+    }
+  ],
+  "steps": 772,
+  "wall_s": 10.7,
+  "spec_hash": "sha256:ff57707c68bd731ee77801d067fca334ca48b9b75ca2c262df7539669de838cc",
+  "device_class": "dev",
+  "bundle": "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\joint_limit\\seed2"
+}

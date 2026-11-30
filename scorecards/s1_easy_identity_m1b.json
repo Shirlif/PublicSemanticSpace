@@ -1,0 +1,154 @@
+{
+  "suite": "s1_easy",
+  "created_utc": "2026-11-30T08:21:06Z",
+  "device_class": "dev",
+  "detector_tier": "frozen_real",
+  "caveat": "",
+  "spec_hashes": [
+    "sha256:b1a68355446ea9dba6cb45391df6179974ae7841ae153f5b093a92e470950db2"
+  ],
+  "n_episodes": 5,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "metrics": {
+    "idf1": {
+      "mean": 0.5251703688020891,
+      "std": 0.040474123126562796,
+      "ci95": 0.03547713313115077,
+      "min": 0.47026022304832715,
+      "max": 0.5684995340167754
+    },
+    "id_retention": {
+      "mean": 0.6508377704340009,
+      "std": 0.032890854904184225,
+      "ci95": 0.0288301054623046,
+      "min": 0.6111108481338324,
+      "max": 0.6989935157131164
+    },
+    "id_switches": {
+      "mean": 1.7666666666666664,
+      "std": 0.544543641756818,
+      "ci95": 0.4773135470759469,
+      "min": 1.25,
+      "max": 2.5
+    },
+    "duplicate_rate": {
+      "mean": 0.7389268626110731,
+      "std": 0.10592162846167455,
+      "ci95": 0.09284440091889005,
+      "min": 0.5714285714285714,
+      "max": 0.8636363636363636
+    },
+    "reappearance_rate": {
+      "mean": 0.3073015873015873,
+      "std": 0.06766635203543056,
+      "ci95": 0.05931217267273636,
+      "min": 0.21428571428571427,
+      "max": 0.3888888888888889
+    },
+    "slot_purity": {
+      "mean": 0.9297357912968677,
+      "std": 0.022102173297540825,
+      "ci95": 0.01937340908196253,
+      "min": 0.8930648395721925,
+      "max": 0.9504901554117582
+    }
+  },
+  "episodes": [
+    {
+      "idf1": 0.5572868927589367,
+      "id_retention": 0.661433839808203,
+      "id_switches": 1.25,
+      "duplicate_rate": 0.5714285714285714,
+      "reappearance_rate": 0.21428571428571427,
+      "slot_purity": 0.9504901554117582,
+      "gt_detections": 493,
+      "pred_detections": 598,
+      "gt_instances": 12,
+      "pred_identities": 21,
+      "episode_id": "s1_easy__seed00__oracle__full",
+      "seed": 0,
+      "bundle": "bundles\\dev\\s1_easy\\b1a68355\\seed0",
+      "spec_hash": "sha256:b1a68355446ea9dba6cb45391df6179974ae7841ae153f5b093a92e470950db2",
+      "device_class": "dev",
+      "detector_tier": "frozen_real"
+    },
+    {
+      "idf1": 0.47026022304832715,
+      "id_retention": 0.6111108481338324,
+      "id_switches": 2.5,
+      "duplicate_rate": 0.8636363636363636,
+      "reappearance_rate": 0.3888888888888889,
+      "slot_purity": 0.8930648395721925,
+      "gt_detections": 479,
+      "pred_detections": 597,
+      "gt_instances": 12,
+      "pred_identities": 22,
+      "episode_id": "s1_easy__seed01__oracle__full",
+      "seed": 1,
+      "bundle": "bundles\\dev\\s1_easy\\b1a68355\\seed1",
+      "spec_hash": "sha256:b1a68355446ea9dba6cb45391df6179974ae7841ae153f5b093a92e470950db2",
+      "device_class": "dev",
+      "detector_tier": "frozen_real"
+    },
+    {
+      "idf1": 0.5293551491819056,
+      "id_retention": 0.6495951258201712,
+      "id_switches": 1.3333333333333333,
+      "duplicate_rate": 0.7368421052631579,
+      "reappearance_rate": 0.3333333333333333,
+      "slot_purity": 0.9274475373386445,
+      "gt_detections": 469,
+      "pred_detections": 570,
+      "gt_instances": 12,
+      "pred_identities": 19,
+      "episode_id": "s1_easy__seed02__oracle__full",
+      "seed": 2,
+      "bundle": "bundles\\dev\\s1_easy\\b1a68355\\seed2",
+      "spec_hash": "sha256:b1a68355446ea9dba6cb45391df6179974ae7841ae153f5b093a92e470950db2",
+      "device_class": "dev",
+      "detector_tier": "frozen_real"
+    },
+    {
+      "idf1": 0.5004500450045004,
+      "id_retention": 0.6330555226946813,
+      "id_switches": 2.1666666666666665,
+      "duplicate_rate": 0.7727272727272727,
+      "reappearance_rate": 0.26666666666666666,
+      "slot_purity": 0.9368917160937535,
+      "gt_detections": 491,
+      "pred_detections": 620,
+      "gt_instances": 12,
+      "pred_identities": 22,
+      "episode_id": "s1_easy__seed03__oracle__full",
+      "seed": 3,
+      "bundle": "bundles\\dev\\s1_easy\\b1a68355\\seed3",
+      "spec_hash": "sha256:b1a68355446ea9dba6cb45391df6179974ae7841ae153f5b093a92e470950db2",
+      "device_class": "dev",
+      "detector_tier": "frozen_real"
+    },
+    {
+      "idf1": 0.5684995340167754,
+      "id_retention": 0.6989935157131164,
+      "id_switches": 1.5833333333333333,
+      "duplicate_rate": 0.75,
+      "reappearance_rate": 0.3333333333333333,
+      "slot_purity": 0.9407847080679899,
+      "gt_detections": 479,
+      "pred_detections": 594,
+      "gt_instances": 12,
+      "pred_identities": 20,
+      "episode_id": "s1_easy__seed04__oracle__full",
+      "seed": 4,
+      "bundle": "bundles\\dev\\s1_easy\\b1a68355\\seed4",
+      "spec_hash": "sha256:b1a68355446ea9dba6cb45391df6179974ae7841ae153f5b093a92e470950db2",
+      "device_class": "dev",
+      "detector_tier": "frozen_real"
+    }
+  ]
+}

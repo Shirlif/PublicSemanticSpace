@@ -1,0 +1,518 @@
+{
+  "suite": "S5-PSS",
+  "base_mode": "base_fixed",
+  "device_class": "dev",
+  "detector_tier": "oracle",
+  "spec_hashes": [
+    "sha256:ff57707c68bd731ee77801d067fca334ca48b9b75ca2c262df7539669de838cc"
+  ],
+  "main_variant": "full",
+  "n_episodes": 30,
+  "per_fault": {
+    "occlusion_insert": {
+      "n": 3,
+      "recoveries": 3,
+      "recovery_rate": 1.0,
+      "recovery_ci95_wilson": [
+        0.43849391955098227,
+        1.0
+      ],
+      "attempts_mean": 1.0,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "bundles": [
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\occlusion_insert\\seed0",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\occlusion_insert\\seed1",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\occlusion_insert\\seed2"
+      ],
+      "reports": [
+        "scorecards\\s5_pss\\occlusion_insert_full_seed0.json",
+        "scorecards\\s5_pss\\occlusion_insert_full_seed1.json",
+        "scorecards\\s5_pss\\occlusion_insert_full_seed2.json"
+      ]
+    },
+    "object_relocate": {
+      "n": 3,
+      "recoveries": 3,
+      "recovery_rate": 1.0,
+      "recovery_ci95_wilson": [
+        0.43849391955098227,
+        1.0
+      ],
+      "attempts_mean": 1.0,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "bundles": [
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\object_relocate\\seed0",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\object_relocate\\seed1",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\object_relocate\\seed2"
+      ],
+      "reports": [
+        "scorecards\\s5_pss\\object_relocate_full_seed0.json",
+        "scorecards\\s5_pss\\object_relocate_full_seed1.json",
+        "scorecards\\s5_pss\\object_relocate_full_seed2.json"
+      ]
+    },
+    "object_remove": {
+      "n": 3,
+      "recoveries": 0,
+      "recovery_rate": 0.0,
+      "recovery_ci95_wilson": [
+        0.0,
+        0.5615060804490177
+      ],
+      "attempts_mean": 3.0,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "bundles": [
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\object_remove\\seed0",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\object_remove\\seed1",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\object_remove\\seed2"
+      ],
+      "reports": [
+        "scorecards\\s5_pss\\object_remove_full_seed0.json",
+        "scorecards\\s5_pss\\object_remove_full_seed1.json",
+        "scorecards\\s5_pss\\object_remove_full_seed2.json"
+      ]
+    },
+    "grasp_slip": {
+      "n": 3,
+      "recoveries": 3,
+      "recovery_rate": 1.0,
+      "recovery_ci95_wilson": [
+        0.43849391955098227,
+        1.0
+      ],
+      "attempts_mean": 2.0,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "bundles": [
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\grasp_slip\\seed0",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\grasp_slip\\seed1",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\grasp_slip\\seed2"
+      ],
+      "reports": [
+        "scorecards\\s5_pss\\grasp_slip_full_seed0.json",
+        "scorecards\\s5_pss\\grasp_slip_full_seed1.json",
+        "scorecards\\s5_pss\\grasp_slip_full_seed2.json"
+      ]
+    },
+    "camera_dropout": {
+      "n": 3,
+      "recoveries": 3,
+      "recovery_rate": 1.0,
+      "recovery_ci95_wilson": [
+        0.43849391955098227,
+        1.0
+      ],
+      "attempts_mean": 1.0,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "bundles": [
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\camera_dropout\\seed0",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\camera_dropout\\seed1",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\camera_dropout\\seed2"
+      ],
+      "reports": [
+        "scorecards\\s5_pss\\camera_dropout_full_seed0.json",
+        "scorecards\\s5_pss\\camera_dropout_full_seed1.json",
+        "scorecards\\s5_pss\\camera_dropout_full_seed2.json"
+      ]
+    },
+    "lighting_shock": {
+      "n": 3,
+      "recoveries": 3,
+      "recovery_rate": 1.0,
+      "recovery_ci95_wilson": [
+        0.43849391955098227,
+        1.0
+      ],
+      "attempts_mean": 1.0,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "bundles": [
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\lighting_shock\\seed0",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\lighting_shock\\seed1",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\lighting_shock\\seed2"
+      ],
+      "reports": [
+        "scorecards\\s5_pss\\lighting_shock_full_seed0.json",
+        "scorecards\\s5_pss\\lighting_shock_full_seed1.json",
+        "scorecards\\s5_pss\\lighting_shock_full_seed2.json"
+      ]
+    },
+    "twin_swap": {
+      "n": 3,
+      "recoveries": 3,
+      "recovery_rate": 1.0,
+      "recovery_ci95_wilson": [
+        0.43849391955098227,
+        1.0
+      ],
+      "attempts_mean": 1.0,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "bundles": [
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\twin_swap\\seed0",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\twin_swap\\seed1",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\twin_swap\\seed2"
+      ],
+      "reports": [
+        "scorecards\\s5_pss\\twin_swap_full_seed0.json",
+        "scorecards\\s5_pss\\twin_swap_full_seed1.json",
+        "scorecards\\s5_pss\\twin_swap_full_seed2.json"
+      ]
+    },
+    "joint_limit": {
+      "n": 3,
+      "recoveries": 2,
+      "recovery_rate": 0.6666666666666666,
+      "recovery_ci95_wilson": [
+        0.2076549551264879,
+        0.9385096847238394
+      ],
+      "attempts_mean": 2.3333333333333335,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "bundles": [
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\joint_limit\\seed0",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\joint_limit\\seed1",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\joint_limit\\seed2"
+      ],
+      "reports": [
+        "scorecards\\s5_pss\\joint_limit_full_seed0.json",
+        "scorecards\\s5_pss\\joint_limit_full_seed1.json",
+        "scorecards\\s5_pss\\joint_limit_full_seed2.json"
+      ]
+    },
+    "base_disturb": {
+      "n": 3,
+      "recoveries": 3,
+      "recovery_rate": 1.0,
+      "recovery_ci95_wilson": [
+        0.43849391955098227,
+        1.0
+      ],
+      "attempts_mean": 1.0,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "bundles": [
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\base_disturb\\seed0",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\base_disturb\\seed1",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\base_disturb\\seed2"
+      ],
+      "reports": [
+        "scorecards\\s5_pss\\base_disturb_full_seed0.json",
+        "scorecards\\s5_pss\\base_disturb_full_seed1.json",
+        "scorecards\\s5_pss\\base_disturb_full_seed2.json"
+      ]
+    },
+    "path_blocked": {
+      "n": 3,
+      "recoveries": 3,
+      "recovery_rate": 1.0,
+      "recovery_ci95_wilson": [
+        0.43849391955098227,
+        1.0
+      ],
+      "attempts_mean": 1.0,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "bundles": [
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\path_blocked\\seed0",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\path_blocked\\seed1",
+        "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\path_blocked\\seed2"
+      ],
+      "reports": [
+        "scorecards\\s5_pss\\path_blocked_full_seed0.json",
+        "scorecards\\s5_pss\\path_blocked_full_seed1.json",
+        "scorecards\\s5_pss\\path_blocked_full_seed2.json"
+      ]
+    }
+  },
+  "by_variant": {
+    "full": {
+      "occlusion_insert": {
+        "n": 3,
+        "recoveries": 3,
+        "recovery_rate": 1.0,
+        "recovery_ci95_wilson": [
+          0.43849391955098227,
+          1.0
+        ],
+        "attempts_mean": 1.0,
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "bundles": [
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\occlusion_insert\\seed0",
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\occlusion_insert\\seed1",
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\occlusion_insert\\seed2"
+        ],
+        "reports": [
+          "scorecards\\s5_pss\\occlusion_insert_full_seed0.json",
+          "scorecards\\s5_pss\\occlusion_insert_full_seed1.json",
+          "scorecards\\s5_pss\\occlusion_insert_full_seed2.json"
+        ]
+      },
+      "object_relocate": {
+        "n": 3,
+        "recoveries": 3,
+        "recovery_rate": 1.0,
+        "recovery_ci95_wilson": [
+          0.43849391955098227,
+          1.0
+        ],
+        "attempts_mean": 1.0,
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "bundles": [
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\object_relocate\\seed0",
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\object_relocate\\seed1",
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\object_relocate\\seed2"
+        ],
+        "reports": [
+          "scorecards\\s5_pss\\object_relocate_full_seed0.json",
+          "scorecards\\s5_pss\\object_relocate_full_seed1.json",
+          "scorecards\\s5_pss\\object_relocate_full_seed2.json"
+        ]
+      },
+      "object_remove": {
+        "n": 3,
+        "recoveries": 0,
+        "recovery_rate": 0.0,
+        "recovery_ci95_wilson": [
+          0.0,
+          0.5615060804490177
+        ],
+        "attempts_mean": 3.0,
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "bundles": [
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\object_remove\\seed0",
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\object_remove\\seed1",
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\object_remove\\seed2"
+        ],
+        "reports": [
+          "scorecards\\s5_pss\\object_remove_full_seed0.json",
+          "scorecards\\s5_pss\\object_remove_full_seed1.json",
+          "scorecards\\s5_pss\\object_remove_full_seed2.json"
+        ]
+      },
+      "grasp_slip": {
+        "n": 3,
+        "recoveries": 3,
+        "recovery_rate": 1.0,
+        "recovery_ci95_wilson": [
+          0.43849391955098227,
+          1.0
+        ],
+        "attempts_mean": 2.0,
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "bundles": [
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\grasp_slip\\seed0",
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\grasp_slip\\seed1",
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\grasp_slip\\seed2"
+        ],
+        "reports": [
+          "scorecards\\s5_pss\\grasp_slip_full_seed0.json",
+          "scorecards\\s5_pss\\grasp_slip_full_seed1.json",
+          "scorecards\\s5_pss\\grasp_slip_full_seed2.json"
+        ]
+      },
+      "camera_dropout": {
+        "n": 3,
+        "recoveries": 3,
+        "recovery_rate": 1.0,
+        "recovery_ci95_wilson": [
+          0.43849391955098227,
+          1.0
+        ],
+        "attempts_mean": 1.0,
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "bundles": [
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\camera_dropout\\seed0",
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\camera_dropout\\seed1",
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\camera_dropout\\seed2"
+        ],
+        "reports": [
+          "scorecards\\s5_pss\\camera_dropout_full_seed0.json",
+          "scorecards\\s5_pss\\camera_dropout_full_seed1.json",
+          "scorecards\\s5_pss\\camera_dropout_full_seed2.json"
+        ]
+      },
+      "lighting_shock": {
+        "n": 3,
+        "recoveries": 3,
+        "recovery_rate": 1.0,
+        "recovery_ci95_wilson": [
+          0.43849391955098227,
+          1.0
+        ],
+        "attempts_mean": 1.0,
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "bundles": [
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\lighting_shock\\seed0",
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\lighting_shock\\seed1",
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\lighting_shock\\seed2"
+        ],
+        "reports": [
+          "scorecards\\s5_pss\\lighting_shock_full_seed0.json",
+          "scorecards\\s5_pss\\lighting_shock_full_seed1.json",
+          "scorecards\\s5_pss\\lighting_shock_full_seed2.json"
+        ]
+      },
+      "twin_swap": {
+        "n": 3,
+        "recoveries": 3,
+        "recovery_rate": 1.0,
+        "recovery_ci95_wilson": [
+          0.43849391955098227,
+          1.0
+        ],
+        "attempts_mean": 1.0,
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "bundles": [
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\twin_swap\\seed0",
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\twin_swap\\seed1",
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\twin_swap\\seed2"
+        ],
+        "reports": [
+          "scorecards\\s5_pss\\twin_swap_full_seed0.json",
+          "scorecards\\s5_pss\\twin_swap_full_seed1.json",
+          "scorecards\\s5_pss\\twin_swap_full_seed2.json"
+        ]
+      },
+      "joint_limit": {
+        "n": 3,
+        "recoveries": 2,
+        "recovery_rate": 0.6666666666666666,
+        "recovery_ci95_wilson": [
+          0.2076549551264879,
+          0.9385096847238394
+        ],
+        "attempts_mean": 2.3333333333333335,
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "bundles": [
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\joint_limit\\seed0",
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\joint_limit\\seed1",
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\joint_limit\\seed2"
+        ],
+        "reports": [
+          "scorecards\\s5_pss\\joint_limit_full_seed0.json",
+          "scorecards\\s5_pss\\joint_limit_full_seed1.json",
+          "scorecards\\s5_pss\\joint_limit_full_seed2.json"
+        ]
+      },
+      "base_disturb": {
+        "n": 3,
+        "recoveries": 3,
+        "recovery_rate": 1.0,
+        "recovery_ci95_wilson": [
+          0.43849391955098227,
+          1.0
+        ],
+        "attempts_mean": 1.0,
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "bundles": [
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\base_disturb\\seed0",
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\base_disturb\\seed1",
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\base_disturb\\seed2"
+        ],
+        "reports": [
+          "scorecards\\s5_pss\\base_disturb_full_seed0.json",
+          "scorecards\\s5_pss\\base_disturb_full_seed1.json",
+          "scorecards\\s5_pss\\base_disturb_full_seed2.json"
+        ]
+      },
+      "path_blocked": {
+        "n": 3,
+        "recoveries": 3,
+        "recovery_rate": 1.0,
+        "recovery_ci95_wilson": [
+          0.43849391955098227,
+          1.0
+        ],
+        "attempts_mean": 1.0,
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "bundles": [
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\path_blocked\\seed0",
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\path_blocked\\seed1",
+          "bundles\\dev\\s4_pss_pick_place\\ff57707c\\full\\path_blocked\\seed2"
+        ],
+        "reports": [
+          "scorecards\\s5_pss\\path_blocked_full_seed0.json",
+          "scorecards\\s5_pss\\path_blocked_full_seed1.json",
+          "scorecards\\s5_pss\\path_blocked_full_seed2.json"
+        ]
+      }
+    }
+  },
+  "note": "PSS in the loop (not scripted baseline); oracle GT boxes/poses; base_disturb/path_blocked are event-only on base_fixed; recovery = goal still reached after injection"
+}

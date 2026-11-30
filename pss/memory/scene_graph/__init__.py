@@ -21,6 +21,13 @@ class Track:
     pos: np.ndarray
     quat: np.ndarray
     appearance: np.ndarray | None = None
+    # Object-level identity: colour histogram, bbox aspect and a multi-view
+    # prototype bank (one DINOv2 vector per distinct view, not an EMA).
+    color: np.ndarray | None = None
+    aspect: float | None = None
+    bbox_area: float | None = None
+    bbox_areas: list[float] = field(default_factory=list)
+    prototypes: list[np.ndarray] = field(default_factory=list)
     category: str | None = None
     confidence: float = 1.0
     first_seen: int = 0
@@ -206,6 +213,11 @@ class SceneGraph:
                     "pos": t.pos.tolist(),
                     "quat": t.quat.tolist(),
                     "appearance": None if t.appearance is None else t.appearance.tolist(),
+                    "color": None if t.color is None else t.color.tolist(),
+                    "aspect": t.aspect,
+                    "bbox_area": t.bbox_area,
+                    "bbox_areas": list(t.bbox_areas),
+                    "prototypes": [p.tolist() for p in t.prototypes],
                     "category": t.category,
                     "confidence": t.confidence,
                     "first_seen": t.first_seen,
@@ -236,6 +248,13 @@ class SceneGraph:
                 appearance=None
                 if d["appearance"] is None
                 else np.asarray(d["appearance"], dtype=float),
+                color=None if d.get("color") is None else np.asarray(d["color"], dtype=float),
+                aspect=d.get("aspect"),
+                bbox_area=d.get("bbox_area"),
+                bbox_areas=[float(x) for x in d.get("bbox_areas", [])],
+                prototypes=[
+                    np.asarray(p, dtype=float) for p in d.get("prototypes", [])
+                ],
                 category=d["category"],
                 confidence=float(d["confidence"]),
                 first_seen=int(d["first_seen"]),
