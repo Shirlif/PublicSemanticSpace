@@ -224,11 +224,6 @@ def _tracker(
             w_category=0.05,
             metric=metric,
             metric_max_cost=0.7,
-            # Same-colour cubes / twins have near-identical embeddings; without
-            # a pose gate the appearance-only re-ID swaps them after occlusion.
-            reid_pose_gate_enabled=True,
-            reid_pose_gate=0.25,
-            reid_w_pose=0.2,
             reid_max_age=150 if memory else 0,
             dormancy_missed=2 if memory else 1,
         )
